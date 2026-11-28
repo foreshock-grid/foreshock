@@ -3,7 +3,6 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
 
 jobs:
   rust:
@@ -24,25 +23,25 @@ jobs:
       - run: docker compose -f infra/docker-compose.yml config -q
 
   commits:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Conventional Commits and sole authorship
+      - name: Pull request commits and title
+        if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           TITLE: ${{ github.event.pull_request.title }}
         run: |
-          pattern='^(feat|fix|perf|refactor|test|docs|build|ci|chore|data)(\([a-z0-9-]+\))?!?: [^A-Z].{0,70}[^.]$'
-          fail=0
-          echo "$TITLE" | grep -Eq "$pattern" || { echo "PR title: $TITLE"; fail=1; }
-          while IFS= read -r subject; do
-            echo "$subject" | grep -Eq "$pattern" || { echo "subject: $subject"; fail=1; }
-          done < <(git log --no-merges --format=%s "$BASE..$HEAD")
-          if git log --no-merges --format=%B "$BASE..$HEAD" | grep -Eiq '^(co-authored-by|claude-session):'; then
-            echo "attribution trailer found"; fail=1
-          fi
-          exit $fail
+          grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|data)(\([a-z0-9-]+\))?!?: [^A-Z].{0,70}[^.]$' <<<"$TITLE" || { echo "::error::PR title is not Conventional Commits: $TITLE"; exit 1; }
+          .github/scripts/check-commits.sh pr "$BASE..$HEAD"
+      - name: Pushed commits identity
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [[ "$BEFORE" =~ ^0+$ ]]; then range="$SHA"; else range="$BEFORE..$SHA"; fi
+          .github/scripts/check-commits.sh push $range

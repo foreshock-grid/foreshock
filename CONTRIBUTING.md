@@ -26,7 +26,16 @@ These standards apply to every member and every change. A change that breaks the
 
 Examples: `feat(engine): estimate mode damping with Prony`, `fix(firmware): debounce zero crossings`, `docs(pitch): add slide sources`.
 
-**Authorship:** author and committer are only the member who made the commit, with their own git identity. No `Co-Authored-By`, no tool or AI attribution, no other trailer, never another member's identity.
+**Authorship:** author and committer are only the member who made the commit, with their own git identity. No `Co-Authored-By`, no tool or AI attribution, no other trailer, never another member's identity. This applies to commits made by AI agents too: they commit under the member's identity.
+
+Set your identity once per machine or cloud session:
+
+```bash
+git config user.name "<github-login>"
+git config user.email "<github-id>+<github-login>@users.noreply.github.com"
+```
+
+CI ([check-commits.sh](.github/scripts/check-commits.sh)) fails any push with a tool identity (Claude, Anthropic) or an attribution trailer, and any pull request whose title or commits are not Conventional Commits.
 
 ## 3. Folder architecture
 
