@@ -1,10 +1,29 @@
 <div align="center">
 
-# foreshock
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/logo/foreshock-mark-white.png">
+  <img src="brand/logo/foreshock-mark-black.png" alt="Foreshock" width="132">
+</picture>
 
-**Every blackout has a foreshock.**
+<h1>foreshock</h1>
 
-Low-cost grid sensors and AI that detect power-grid instability early enough to act on it.
+<p><strong>Every blackout has a foreshock.</strong></p>
+
+<p>Low-cost grid sensors and AI that detect power-grid instability early enough to act on it.</p>
+
+<p>
+  <a href="docs/project/PLAN.md">Plan</a> ·
+  <a href="docs/architecture/OVERVIEW.md">Architecture</a> ·
+  <a href="docs/pitch/DECK.md">Pitch</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+<p>
+  <a href="https://github.com/foreshock-grid/foreshock-grid/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/foreshock-grid/foreshock-grid/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Rust" src="https://img.shields.io/badge/Rust-stable-000000?logo=rust">
+  <img alt="ESP32" src="https://img.shields.io/badge/ESP32-ESP--IDF-E7352C?logo=espressif&logoColor=white">
+  <img alt="Licence" src="https://img.shields.io/badge/licence-proprietary-lightgrey">
+</p>
 
 </div>
 
