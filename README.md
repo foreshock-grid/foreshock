@@ -1,0 +1,56 @@
+<div align="center">
+
+# foreshock
+
+**Every blackout has a foreshock.**
+
+Low-cost grid sensors and AI that detect power-grid instability early enough to act on it.
+
+</div>
+
+---
+
+## What it does
+
+Foreshock Grid places inexpensive sensors at the distribution level of the power grid. Each one measures frequency every mains cycle (~50 per second, GPS-timestamped) and RMS voltage. A stability engine tracks the frequency and damping of oscillation modes in sliding windows, and a risk model turns them into a 0–100 score that explains why it went up. The alert goes to critical sites (hospitals, data centres, telecoms, industry) and to distribution operators.
+
+It detects instability and buys time to react. It does not predict blackouts.
+
+## Highlights
+
+- **Sees what 1 s data cannot.** Public frequency data, at one sample per second, cannot show oscillations above 0.5 Hz. The 0.63 Hz oscillation before the Iberian blackout of 28 April 2025 is invisible at that rate; per-cycle sampling shows it.
+- **Frequency and voltage.** The final collapse on 28 April was a voltage collapse, so the sensor measures both.
+- **About €30–40 per sensor.** ESP32, an enclosed CE-marked 230 V → 9 V AC transformer, a GPS module with PPS and a closed case.
+- **Explainable score.** Each alert says which mode's damping dropped or which regime change raised the score.
+
+## Measured proof
+
+Not measured yet. The three numbers we will report here, each with its data source:
+
+1. Minutes of warning before 11:33 on 28 April 2025.
+2. False alarms per month on normal grid data.
+3. Known events detected.
+
+## Repository
+
+| Path | Contents |
+|------|----------|
+| `firmware/` | Sensor firmware (ESP32) |
+| `ingest/` | MQTT → time-series database |
+| `engine/` | Oscillation-mode estimation and risk score |
+| `dashboard/` | Sensor map, live score, alerts, 28 April reconstruction |
+| `data/` | Dataset provenance (data itself is not versioned) |
+| `scripts/` | Data download and tools |
+| `docs/` | [Plan](docs/PLAN.md), [decisions](docs/DECISIONS.md), [sources](docs/SOURCES.md), [hard questions](docs/QA.md) |
+
+## Usage
+
+Download 28 April 2025 frequency (Germany, Energy-Charts, CC BY 4.0):
+
+```bash
+python3 scripts/fetch_energy_charts.py
+```
+
+## Safety
+
+The only thing connected to a socket is the enclosed, CE-marked transformer. Nobody works on 230 V directly.

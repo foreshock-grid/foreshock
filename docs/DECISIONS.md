@@ -1,0 +1,14 @@
+# Decision log
+
+One line per important decision: date, decision, who, why (short). Newest at the bottom.
+Reversing a decision is a new line, never an edit of an old one.
+
+| Date | Decision | Who | Why |
+|------|----------|-----|-----|
+| 2026-11 | The project is about power-grid instability; no games or Roblox in the pitch. | Team | Focus and credibility with the jury. |
+| 2026-11 | Name: Foreshock Grid (legal); short brand: Foreshock. Tagline "Every blackout has a foreshock." | Team | Seismic foreshock analogy. |
+| 2026-11 | Target customers: critical sites (hospitals, data centres, telecoms, industry) and distribution (E-Redes, municipalities, energy communities). REN is not a target customer. | Team | REN already has PMUs and is implementing the ENTSO-E recommendations. |
+| 2026-11 | Sensor measures frequency at least 10 times per second, target 50 (every mains cycle). | Team | 1 s public data cannot see the 0.63 Hz mode (Nyquist 0.5 Hz). |
+| 2026-11 | Logo: three open concentric rings, each gap rotated a bit more (seismic wave). Rejected: circle with pulse line (reads as cardiology). | Team | Distinctive, no health connotation. |
+| 2026-11 | Wording rule: "instability detection", never "blackout prediction". | Team | Avoid over-promising. |
+| 2026-11 | Every number in the deck has a recorded source; every simulated figure is labelled as simulation. | Team | Scientific-basis criterion (20 %). |
