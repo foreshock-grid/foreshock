@@ -4,7 +4,7 @@ Large data files are never committed. Raw downloads go to `data/raw/` and derive
 
 | Dataset | Origin | Licence | Fetched | By | Local path |
 |---------|--------|---------|---------|----|------------|
-| Energy-Charts frequency, 28 Apr 2025 (DE) | `https://api.energy-charts.info/frequency` via `scripts/fetch_energy_charts.py` | CC BY 4.0 (Fraunhofer ISE) | | | `data/raw/energy-charts/` |
+| Energy-Charts frequency, 28 Apr 2025 (DE) | `https://api.energy-charts.info/frequency` via `scripts/data/fetch_energy_charts.py` | CC BY 4.0 (Fraunhofer ISE) | | | `data/raw/energy-charts/` |
 | Gridradar, 28 Apr 2025 | email request, academic use | per agreement | | | `data/raw/gridradar/` |
 | KIT power grid frequency database (2017–2020, 1 s) | KIT | | | | `data/raw/kit/` |
 | NESO historic frequency (1 s) | NESO data portal | | | | `data/raw/neso/` |

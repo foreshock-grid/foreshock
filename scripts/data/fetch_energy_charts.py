@@ -5,8 +5,8 @@ Default window: 28 April 2025, 10:00-10:40 UTC. Portugal is UTC+1 in summer, so 
 blackout at 11:33 Portugal time is 10:33 UTC. Writes raw JSON plus a CSV (unix_seconds, hz).
 
 Usage:
-    python scripts/fetch_energy_charts.py
-    python scripts/fetch_energy_charts.py --start 2025-04-28T10:00Z --end 2025-04-28T10:40Z
+    python scripts/data/fetch_energy_charts.py
+    python scripts/data/fetch_energy_charts.py --start 2025-04-28T10:00Z --end 2025-04-28T10:40Z
 """
 import argparse
 import csv

@@ -35,20 +35,31 @@ Not measured yet. The three numbers we will report here, each with its data sour
 
 | Path | Contents |
 |------|----------|
-| `firmware/` | Sensor firmware (ESP32) |
-| `ingest/` | MQTT → time-series database |
-| `engine/` | Oscillation-mode estimation and risk score |
-| `dashboard/` | Sensor map, live score, alerts, 28 April reconstruction |
+| `firmware/sensor/` | ESP32 sensor firmware |
+| `hardware/sensor/` | Bill of materials, schematic, safety |
+| `services/ingest/` | MQTT → time-series database |
+| `services/engine/` | Oscillation-mode estimation and risk score |
+| `apps/dashboard/` | Sensor map, live score, alerts, 28 April reconstruction |
+| `infra/` | Local stack (MQTT broker, TimescaleDB) |
 | `data/` | Dataset provenance (data itself is not versioned) |
-| `scripts/` | Data download and tools |
-| `docs/` | [Plan](docs/PLAN.md), [decisions](docs/DECISIONS.md), [sources](docs/SOURCES.md), [hard questions](docs/QA.md) |
+| `scripts/data/` | Dataset download tools |
+| `brand/` | Logo and identity |
+| `docs/` | [Plan](docs/project/PLAN.md), [decisions](docs/project/DECISIONS.md), [sources](docs/research/SOURCES.md), [pitch](docs/pitch/), [architecture](docs/architecture/OVERVIEW.md), [business](docs/business/) |
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the pull-request flow.
 
 ## Usage
 
 Download 28 April 2025 frequency (Germany, Energy-Charts, CC BY 4.0):
 
 ```bash
-python3 scripts/fetch_energy_charts.py
+python3 scripts/data/fetch_energy_charts.py
+```
+
+Start the local stack (MQTT broker and TimescaleDB):
+
+```bash
+docker compose -f infra/docker-compose.yml up -d
 ```
 
 ## Safety

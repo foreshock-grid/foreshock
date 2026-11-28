@@ -2,7 +2,7 @@
 
 > Every blackout has a foreshock.
 
-Status: living document. Change it by pull request; record important decisions in [DECISIONS.md](DECISIONS.md) and every number's origin in [SOURCES.md](SOURCES.md).
+Status: living document. Change it by pull request; record important decisions in [DECISIONS.md](DECISIONS.md) and every number's origin in [SOURCES.md](../research/SOURCES.md).
 
 ## 1. What it is
 
@@ -23,7 +23,7 @@ Legal name **Foreshock Grid**, short brand **Foreshock**. A foreshock is the sma
 - INESC TEC: from about 11:20, PMUs detected anomalous, poorly damped frequency oscillations that lasted until the incident.
 - The signals existed. What was missing was visibility and someone acting on them at the distribution level: PMU coverage was too sparse to fully reconstruct the minutes before, and distribution operators had no real-time view of small solar installations.
 
-That gap is what Foreshock fills. Sources for every figure: [SOURCES.md](SOURCES.md).
+That gap is what Foreshock fills. Sources for every figure: [SOURCES.md](../research/SOURCES.md).
 
 ## 3. Pitch rules (never break)
 
@@ -88,7 +88,7 @@ sensors --MQTT--> ingest (C++ or Rust) --> time-series DB (TimescaleDB or ClickH
 
 Jury analogy: before a stock-market crash volatility spikes; before a blackout, oscillation damping drops.
 
-Repository layout: `firmware/` (sensor), `ingest/` (MQTT → DB), `engine/` (modes and risk score), `dashboard/`, `data/` (provenance only, no large files), `scripts/` (data download and tools).
+Repository layout: see [architecture overview](../architecture/OVERVIEW.md).
 
 ## 8. Data
 
@@ -101,7 +101,7 @@ Repository layout: `firmware/` (sensor), `ingest/` (MQTT → DB), `engine/` (mod
 | Calibration | ENTSO-E reports | |
 | Second test event | Iberian system separation, 24 July 2021 | |
 
-Large data files never go into version control; their origin is recorded in [`data/README.md`](../data/README.md).
+Large data files never go into version control; their origin is recorded in [`data/README.md`](../../data/README.md).
 
 **The three numbers to present:**
 
@@ -136,22 +136,11 @@ Large data files never go into version control; their origin is recorded in [`da
 
 ## 10. Deck (12 slides)
 
-1. Opening: "28 April 2025, 11:33. Everyone in this room lost power."
-2. Scale and cost of the blackout.
-3. The signals existed: the 0.63 Hz and 0.2 Hz oscillations.
-4. Why nobody saw them: too few PMUs, no visibility in distribution.
-5. The solution: sensors, AI and the risk score.
-6. Demo: 28 April reconstruction and live sensor.
-7. Technology: why 50 measurements per second.
-8. Why now: ENTSO-E recommendations and grid investment.
-9. Market and business model: subscription per critical site and per grid zone for distribution operators.
-10. Competition.
-11. Team.
-12. Roadmap to April and the ask.
+Slide-by-slide outline with sources: [DECK.md](../pitch/DECK.md).
 
 ## 11. Hard questions
 
-Prepared answers before the semi-final: [QA.md](QA.md).
+Prepared answers before the semi-final: [QA.md](../pitch/QA.md).
 
 ## 12. After submission
 
@@ -196,11 +185,11 @@ Prepared answers before the semi-final: [QA.md](QA.md).
 - Wordmark: "foreshock", lowercase, Outfit 600, tight letter-spacing.
 - Rejected: circle with a pulse line (cardiology cliché, makes the jury think of health).
 - At 16 px the rings merge: the favicon uses only the two outer rings.
-- PNG icon and light, dark and size-test versions are on the logo canvas (to be copied into `brand/`).
+- PNG icon and light, dark and size-test versions are on the logo canvas (to be copied into [`brand/`](../../brand/README.md)).
 
 ## 16. Ways of working
 
 - GitHub organisation `foreshock-grid`, private repository of the same name. All three members are owners.
 - `main` is protected: everything goes in by pull request with one approval.
-- Shared context for Claude lives in the repository: `CLAUDE.md` and `docs/` (plan, decision log, sources). Whoever decides something important adds one line to [DECISIONS.md](DECISIONS.md).
+- Shared context for Claude lives in the repository: `CLAUDE.md` and `docs/` (plan, decision log, sources). Workflow: [CONTRIBUTING.md](../../CONTRIBUTING.md). Whoever decides something important adds one line to [DECISIONS.md](DECISIONS.md).
 - claude.ai memory is per account and not shared; Claude Code context is shared through these files.

@@ -24,7 +24,7 @@ Simulated figures are listed under "Simulations" and always labelled as such whe
 
 ## Datasets
 
-See [`data/README.md`](../data/README.md) for download details and licences.
+See [`data/README.md`](../../data/README.md) for download details and licences.
 
 ## Market figures
 

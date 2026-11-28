@@ -1,6 +1,6 @@
 # Hard questions
 
-Answers must be ready before the semi-final. Each answer: two or three sentences, only claims that are in [SOURCES.md](SOURCES.md) or in our own measured results. Owner in brackets.
+Answers must be ready before the semi-final. Each answer: two or three sentences, only claims that are in [SOURCES.md](../research/SOURCES.md) or in our own measured results. Owner in brackets.
 
 | # | Question | Draft answer | Owner |
 |---|----------|--------------|-------|
