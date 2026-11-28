@@ -13,12 +13,12 @@ Final (AF) = 0.75 AI + 0.25 AP
 
 | Criterion | Weight | What the regulation asks | Where we answer it | Gap |
 |-----------|--------|--------------------------|--------------------|-----|
-| a. Scientific/technological basis | 20 % | basis **and its contribution to at least one strategic area** of innovation | slides 3, 4, 7; technical report | Name the strategic area explicitly (energy security / energy transition, critical infrastructure resilience). |
+| a. Scientific/technological basis | 20 % | basis **and its contribution to at least one strategic area** of innovation | slides 3, 4, 7; technical report | Strategic area drafted in [IDEA_PITCH_FRAMEWORK.md](IDEA_PITCH_FRAMEWORK.md): energy security and critical-infrastructure resilience in the energy transition. Never claim the oscillations caused the blackout. |
 | b. Innovation | 20 % | originality, novelty, economic and/or social value creation | slides 5, 7, 10 | State the novelty in one line: per-cycle, GPS-synced, distribution-level, actionable score for Iberia. |
-| c. Impact on society | 15 % | economic, social, environmental or cultural, **duly demonstrated** | slide 2 | Needs sourced numbers: cost of 28 April, people and services affected, hospitals and telecoms down. |
+| c. Impact on society | 15 % | economic, social, environmental or cultural, **duly demonstrated** | slide 2 | Sourced: > €2 bn to Portuguese companies (AIP survey), hospitals on contingency with fuel shortages, telecom cascade (ANACOM). Read the primary sources; see [SOURCES.md](../research/SOURCES.md). |
 | d. Maturity and applicability | 15 % | development stage and execution viability | slide 6 (demo) | Working sensor + reconstruction + measured false-alarm rate are the evidence. |
 | e. Plan viability | 15 % | coherence and adequacy of the strategy | slide 12 | Dated milestones to April, budget, pilot targets. |
-| f. Team fit | 15 % | profile and skills for development and implementation | slide 11 | No mentor. Art. 2.4 lets the team include faculty, researchers or professionals: consider adding one (e.g. a power-systems researcher). |
+| f. Team fit | 15 % | profile and skills for development and implementation | slide 11 | No mentor. Art. 2.4 lets the team include faculty, researchers or professionals: invite a power-systems researcher (template in [OUTREACH.md](../business/OUTREACH.md)). |
 | Pitch (AP) | 25 % | clarity, structure, command of the project, **answers to questions** | rehearsal, [QA.md](QA.md) | Q&A is scored: rehearse the hard questions weekly. |
 
 ## Eligibility and form
@@ -44,7 +44,7 @@ Final (AF) = 0.75 AI + 0.25 AP
 
 ## Opportunities we were not using
 
-- **Prior results count** (Art. 3.5, 3.6): being semi-finalist, finalist or winner of a Portuguese business-idea competition run by Portuguese institutions in 2025, 2026 or up to 6 Dec 2026 is a scoring plus. Check Iscte and other competitions closing before 6 Dec.
+- **Prior results count** (Art. 3.5, 3.6): being semi-finalist, finalist or winner of a Portuguese business-idea competition run by Portuguese institutions in 2025, 2026 or up to 6 Dec 2026 is a scoring plus. Candidates: Iscte's FISTA idea contest (ISTA + Audax-Iscte; check the current calendar at fista.iscte-iul.pt), NOVA FCT idea contest, Poliempreende. No competition with results before 6 Dec was found yet: ask Audax-Iscte directly. Any member's past semi-final or final in 2025–2026 also counts: list them.
 - **Team members beyond students** (Art. 2.4): a researcher or professional on the team strengthens criterion f.
 
 ## Points to confirm on the form

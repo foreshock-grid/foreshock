@@ -19,8 +19,9 @@ Legal name **Foreshock Grid**, short brand **Foreshock**. A foreshock is the sma
 
 - Iberian blackout, **28 April 2025, 11:33 (Portugal)**: the most severe failure of the European power system in two decades, about 60 million people affected.
 - ENTSO-E final report (20 March 2026): a systemic failure of voltage control.
-- Before the event: a local oscillation at **0.63 Hz**, then a large inter-area oscillation at **0.2 Hz**.
-- INESC TEC: from about 11:20, PMUs detected anomalous, poorly damped frequency oscillations that lasted until the incident.
+- Before the event: a local oscillation at **0.63 Hz** (11:03–11:08), then a large inter-area oscillation at **0.2 Hz** (11:19–11:22), Portugal time.
+- INESC TEC PMUs (Porto, Málaga) recorded poorly damped frequency oscillations.
+- The oscillations did not directly cause the blackout; they shaped the system state in which the voltage collapse happened. The pitch says so.
 - The signals existed. What was missing was visibility and someone acting on them at the distribution level: PMU coverage was too sparse to fully reconstruct the minutes before, and distribution operators had no real-time view of small solar installations.
 
 That gap is what Foreshock fills. Sources for every figure: [SOURCES.md](../research/SOURCES.md).

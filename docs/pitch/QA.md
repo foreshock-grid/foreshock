@@ -12,3 +12,4 @@ Answers must be ready before the semi-final. Each answer: two or three sentences
 | 6 | How do you know it works outside 28 April? | (24 Jul 2021 separation result; false-alarm rate on years of normal data.) | Risk |
 | 7 | Why does a sensor in a house measure anything useful about the transmission grid? | Frequency is common to the whole synchronous area, so a socket sees the same oscillation modes as a substation; per-cycle sampling makes the 0.63 Hz mode visible, which 1 s public data cannot show. | CTO |
 | 8 | What happens if the system fails? | | CTO |
+| 9 | Did the oscillations cause the blackout? | No. The ENTSO-E final report attributes it to interlinked factors centred on voltage and reactive-power control; the poorly damped oscillations shaped the system state beforehand. That is exactly the kind of warning sign we monitor: instability building up, not a single cause. | Risk |
