@@ -264,6 +264,50 @@ button {
   color: var(--score);
 }
 
+.map {
+  width: 100%;
+  max-height: 640px;
+  display: block;
+}
+
+.sea {
+  fill: #0b1520;
+}
+
+.land {
+  fill: #1f2a37;
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+
+.site {
+  cursor: pointer;
+}
+
+.site circle {
+  fill: var(--muted);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.site.ok circle {
+  fill: var(--ok);
+}
+
+.site.alert circle {
+  fill: var(--alert);
+}
+
+.site.selected circle {
+  stroke: var(--text);
+  stroke-width: 3;
+}
+
+.site text {
+  fill: var(--text);
+  font-size: 22px;
+}
+
 footer {
   margin-top: 16px;
   font-size: 12px;

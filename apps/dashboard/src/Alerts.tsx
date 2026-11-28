@@ -1,6 +1,12 @@
 import type { Latest, Score, Source } from "./api";
 import { utc } from "./chart";
 
+export function topScore(latest: Latest[], source: string): Latest | null {
+  return latest
+    .filter((l) => l.source === source)
+    .reduce<Latest | null>((a, l) => (a && a.score >= l.score ? a : l), null);
+}
+
 export function SourceTable(p: {
   sources: Source[];
   latest: Latest[] | null;
@@ -27,12 +33,7 @@ export function SourceTable(p: {
         </thead>
         <tbody>
           {p.sources.map((s) => {
-            const top = (p.latest ?? [])
-              .filter((l) => l.source === s.id)
-              .reduce<Latest | null>(
-                (a, l) => (a && a.score >= l.score ? a : l),
-                null,
-              );
+            const top = topScore(p.latest ?? [], s.id);
             const alert = top !== null && top.score >= p.threshold;
             return (
               <tr

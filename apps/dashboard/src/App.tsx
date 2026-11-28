@@ -9,6 +9,7 @@ import {
 } from "./api";
 import { AlertList, SourceTable } from "./Alerts";
 import { Chart } from "./Chart";
+import { SensorMap } from "./SensorMap";
 import { latestAtOrBefore, nearestIndex, utc } from "./chart";
 
 const RECONSTRUCTION = {
@@ -322,6 +323,13 @@ export function App() {
       </section>
 
       <AlertList scores={shown} threshold={threshold} onPick={setCursor} />
+      <SensorMap
+        sources={sources}
+        latest={latestError ? null : latest}
+        threshold={threshold}
+        selected={source}
+        onSelect={setSource}
+      />
       <SourceTable
         sources={sources}
         latest={latestError ? null : latest}
