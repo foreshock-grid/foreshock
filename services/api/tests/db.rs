@@ -19,7 +19,8 @@ async fn reads_buckets_scores_and_sources() {
              INSERT INTO scores (time, source, model, window_s, score, reason, modes) \
              VALUES (to_timestamp(1005), 'test:api', 'm', 600, 42, 'r', '[]'), \
              (to_timestamp(1005), 'test:api', 'n', 600, 7, 's', '[]'), \
-             (to_timestamp(1003), 'test:api', 'm', 600, 99, 'old', '[]')",
+             (to_timestamp(1003), 'test:api', 'm', 600, 99, 'old', '[]'), \
+             (to_timestamp(1005 - 86401), 'test:api', 'stale', 600, 1, 'stale', '[]')",
         )
         .await
         .unwrap();

@@ -29,9 +29,17 @@ const SCORES: &str =
      AND ($4::text IS NULL OR model = $4) \
      ORDER BY model, window_s, time";
 
-const LATEST: &str = "SELECT DISTINCT ON (source, model, window_s) source, \
+const NEWEST: &str = "SELECT src.id, (extract(epoch FROM newest.time) * 1000000)::bigint \
+     FROM sources src CROSS JOIN LATERAL \
+     (SELECT time FROM scores WHERE source = src.id ORDER BY time DESC LIMIT 1) newest \
+     ORDER BY src.id";
+
+const LATEST: &str = "SELECT DISTINCT ON (model, window_s) \
      (extract(epoch FROM time) * 1000000)::bigint, model, window_s, score, reason, modes \
-     FROM scores ORDER BY source, model, window_s, time DESC";
+     FROM scores \
+     WHERE source = $1 \
+     AND time > 'epoch'::timestamptz + $2 * interval '1 microsecond' - interval '1 day' \
+     ORDER BY model, window_s, time DESC";
 
 const EVENTS: &str = "SELECT id, label, (extract(epoch FROM starts) * 1000000)::bigint, \
      (extract(epoch FROM ends) * 1000000)::bigint, description, reference \
@@ -212,21 +220,26 @@ impl Db {
     }
 
     pub async fn latest(&self) -> Result<Vec<Latest>> {
-        let rows = self.client().await?.query(LATEST, &[]).await?;
-        Ok(rows
-            .iter()
-            .map(|r| Latest {
-                source: r.get(0),
-                score: Score {
-                    t_us: r.get(1),
-                    model: r.get(2),
-                    window_s: r.get(3),
-                    score: r.get(4),
-                    reason: r.get(5),
-                    modes: r.get(6),
-                },
-            })
-            .collect())
+        let client = self.client().await?;
+        let mut out = Vec::new();
+        for newest in client.query(NEWEST, &[]).await? {
+            let source: String = newest.get(0);
+            let t_us: i64 = newest.get(1);
+            for r in client.query(LATEST, &[&source, &(t_us as f64)]).await? {
+                out.push(Latest {
+                    source: source.clone(),
+                    score: Score {
+                        t_us: r.get(0),
+                        model: r.get(1),
+                        window_s: r.get(2),
+                        score: r.get(3),
+                        reason: r.get(4),
+                        modes: r.get(5),
+                    },
+                });
+            }
+        }
+        Ok(out)
     }
 
     pub async fn events(&self) -> Result<Vec<Event>> {
