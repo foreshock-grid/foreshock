@@ -80,7 +80,8 @@ cargo test
 | `hardware/sensor/` | Bill of materials, schematic, safety |
 | `services/ingest/` | MQTT → time-series database |
 | `services/engine/` | Oscillation-mode estimation and risk score |
-| `apps/dashboard/` | Sensor map, live score, alerts, 28 April reconstruction |
+| `services/api/` | Read-only HTTP API for the dashboard |
+| `apps/dashboard/` | Frequency and score charts, live and 28 April reconstruction |
 | `infra/` | Local stack (MQTT broker, TimescaleDB) |
 | `data/` | Dataset provenance (data itself is not versioned) |
 | `tools/` | Developer tools (dataset download) |
