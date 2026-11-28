@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["tools/fetch-energy-charts"]
+members = ["services/ingest", "tools/fetch-energy-charts"]
 
 [workspace.package]
 edition = "2021"

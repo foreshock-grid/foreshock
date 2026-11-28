@@ -1,0 +1,68 @@
+use crate::message::{Cycles, Status};
+use anyhow::{Context, Result};
+use tokio_postgres::{Client, NoTls, Statement};
+
+const TOUCH_SENSOR: &str = "INSERT INTO sources (id, kind, rate_hz, last_seen) \
+     VALUES ($1, 'sensor', 50, now()) \
+     ON CONFLICT (id) DO UPDATE SET last_seen = now()";
+
+const INSERT_CYCLES: &str = "INSERT INTO samples (time, source, hz, vrms, quality) \
+     SELECT 'epoch'::timestamptz + u.t * interval '1 microsecond', $1, u.h, u.v, u.q \
+     FROM unnest($2::bigint[], $3::float8[], $4::float4[], $5::int2[]) AS u(t, h, v, q) \
+     ON CONFLICT DO NOTHING";
+
+const UPSERT_STATUS: &str =
+    "INSERT INTO sources (id, kind, rate_hz, lat, lon, firmware, last_seen) \
+     VALUES ($1, 'sensor', 50, $2, $3, $4, now()) \
+     ON CONFLICT (id) DO UPDATE SET \
+     lat = COALESCE(EXCLUDED.lat, sources.lat), \
+     lon = COALESCE(EXCLUDED.lon, sources.lon), \
+     firmware = EXCLUDED.firmware, last_seen = now()";
+
+pub struct Store {
+    client: Client,
+    touch_sensor: Statement,
+    insert_cycles: Statement,
+    upsert_status: Statement,
+}
+
+impl Store {
+    pub async fn connect(url: &str) -> Result<Self> {
+        let (client, connection) = tokio_postgres::connect(url, NoTls)
+            .await
+            .context("cannot connect to the database")?;
+        tokio::spawn(async move {
+            if let Err(e) = connection.await {
+                eprintln!("database connection closed: {e}");
+            }
+        });
+        Ok(Self {
+            touch_sensor: client.prepare(TOUCH_SENSOR).await?,
+            insert_cycles: client.prepare(INSERT_CYCLES).await?,
+            upsert_status: client.prepare(UPSERT_STATUS).await?,
+            client,
+        })
+    }
+
+    pub async fn write_cycles(&mut self, sensor: &str, c: &Cycles) -> Result<u64> {
+        let q: Vec<i16> = c.q.iter().map(|&b| i16::from(b)).collect();
+        let tx = self.client.transaction().await?;
+        tx.execute(&self.touch_sensor, &[&sensor]).await?;
+        let n = tx
+            .execute(&self.insert_cycles, &[&sensor, &c.t_us, &c.hz, &c.vrms, &q])
+            .await?;
+        tx.commit().await?;
+        Ok(n)
+    }
+
+    pub async fn write_status(&self, sensor: &str, s: &Status) -> Result<()> {
+        self.client
+            .execute(&self.upsert_status, &[&sensor, &s.lat, &s.lon, &s.fw])
+            .await?;
+        Ok(())
+    }
+
+    pub fn is_closed(&self) -> bool {
+        self.client.is_closed()
+    }
+}
