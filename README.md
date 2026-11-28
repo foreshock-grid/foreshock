@@ -10,7 +10,7 @@
 <p><strong>Every blackout has a foreshock.</strong></p>
 
 <p>
-  <a href="https://github.com/foreshock-grid/foreshock-grid/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/foreshock-grid/foreshock-grid/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/foreshock-grid/foreshock/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/foreshock-grid/foreshock/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Rust" src="https://img.shields.io/badge/Rust-stable-000000?logo=rust">
   <img alt="ESP32" src="https://img.shields.io/badge/ESP32-ESP--IDF-E7352C?logo=espressif&logoColor=white">
   <img alt="Licence" src="https://img.shields.io/badge/licence-proprietary-lightgrey">
