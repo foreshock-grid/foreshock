@@ -6,8 +6,9 @@ These standards apply to every member and every change. A change that breaks the
 
 1. Branch from `main`: `<type>/<short-topic>`, e.g. `feat/mode-estimator`, `fix/zero-crossing-jitter`, `docs/deck-outline`.
 2. Commit small, self-contained, working steps.
-3. Open a pull request using the template. `main` is protected: one approval and green CI.
-4. Squash-merge; the pull-request title becomes the commit on `main` and follows the commit format.
+3. Open a pull request into `main` using the template and squash-merge it as soon as CI is green. The pull-request title becomes the commit on `main` and follows the commit format.
+4. Delete the branch after the merge (GitHub does it automatically) and start the next change from the updated `main`. No long-lived or stale branches.
+5. `main` is protected: changes only through pull requests with green CI; no direct pushes, no force-pushes.
 
 ## 2. Commits
 

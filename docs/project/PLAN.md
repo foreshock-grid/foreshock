@@ -190,6 +190,6 @@ Prepared answers before the semi-final: [QA.md](../pitch/QA.md).
 ## 16. Ways of working
 
 - GitHub organisation `foreshock-grid`, private repository of the same name. All three members are owners.
-- `main` is protected: everything goes in by pull request with one approval.
+- `main` is protected: everything goes in by pull request with green CI, squash-merged right away; branches are deleted after merge.
 - Shared context for Claude lives in the repository: `CLAUDE.md` and `docs/` (plan, decision log, sources). Workflow: [CONTRIBUTING.md](../../CONTRIBUTING.md). Whoever decides something important adds one line to [DECISIONS.md](DECISIONS.md).
 - claude.ai memory is per account and not shared; Claude Code context is shared through these files.
