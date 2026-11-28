@@ -188,6 +188,82 @@ button {
   color: var(--alert);
 }
 
+.threshold {
+  stroke: var(--alert);
+  stroke-dasharray: 4 4;
+  opacity: 0.7;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-top: 16px;
+}
+
+.panel h2 {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+
+.panel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.panel th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: normal;
+}
+
+.panel td,
+.panel th {
+  padding: 4px 8px 4px 0;
+}
+
+.panel tbody tr {
+  cursor: pointer;
+}
+
+.panel tbody tr.selected {
+  background: #1f2937;
+}
+
+.tag {
+  background: #3d2e00;
+  color: #f2cc60;
+  border-radius: 4px;
+  padding: 0 6px;
+}
+
+.status.alert {
+  color: var(--alert);
+}
+
+.status.ok {
+  color: var(--ok);
+}
+
+.alerts {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.alerts li {
+  margin: 4px 0;
+}
+
+.alerts button {
+  font: inherit;
+}
+
+.score-small {
+  color: var(--score);
+}
+
 footer {
   margin-top: 16px;
   font-size: 12px;

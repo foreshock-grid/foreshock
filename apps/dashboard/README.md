@@ -19,6 +19,7 @@ The dashboard is a single page that reads the [dashboard API](../../docs/archite
 ## Highlights
 
 - **One cursor for both charts.** Frequency and score share the time axis; the panel below shows the value at the cursor, the score of the latest window ending before it and its reason.
+- **Alerts against a threshold.** A provisional threshold (default 50, not yet evaluated on labelled events) draws a dashed line on the score chart, lists the windows at or above it in the shown range, and marks each source normal or alert from its latest scores.
 - **Live or replay.** Live mode shows the last 30 minutes and refreshes every 10 s; the reconstruction button opens 28 April 2025 from 09:30 to 10:40 UTC.
 - **Honest charts.** The server averages samples into whole sample periods, and the line breaks at every missing bucket instead of bridging the gap.
 - **Labelled data stays labelled.** Simulated sources are marked in the source list and with a banner; labelled events are shaded; every source shows its licence.
@@ -26,7 +27,7 @@ The dashboard is a single page that reads the [dashboard API](../../docs/archite
 
 ## Usage
 
-Start the API with the built dashboard (database from [`infra/`](../../infra/README.md)):
+The quickest start is [`infra/demo.sh`](../../infra/README.md#demo), which loads the data, runs the engine and serves the dashboard. By hand, start the API with the built dashboard (database from [`infra/`](../../infra/README.md)):
 
 ```bash
 cd apps/dashboard && npm ci && npm run build && cd ../..

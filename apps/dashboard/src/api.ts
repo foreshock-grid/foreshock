@@ -31,6 +31,10 @@ export interface Score {
   modes: Mode[];
 }
 
+export interface Latest extends Score {
+  source: string;
+}
+
 export interface GridEvent {
   id: string;
   label: "instability" | "normal";
@@ -62,6 +66,7 @@ async function get<T>(
 export const api = {
   sources: () => get<Source[]>("/api/sources"),
   events: () => get<GridEvent[]>("/api/events"),
+  latest: () => get<Latest[]>("/api/latest"),
   samples: (q: Query, points: number, signal?: AbortSignal) =>
     get<Series>("/api/samples", { ...q, points: String(points) }, signal),
   scores: (q: Query, signal?: AbortSignal) =>

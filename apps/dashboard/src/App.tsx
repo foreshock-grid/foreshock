@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import {
   api,
   type GridEvent,
+  type Latest,
   type Score,
   type Series,
   type Source,
 } from "./api";
+import { AlertList, SourceTable } from "./Alerts";
 import { Chart } from "./Chart";
 import { latestAtOrBefore, nearestIndex, utc } from "./chart";
 
@@ -17,6 +19,7 @@ const RECONSTRUCTION = {
 const LIVE_MINUTES = 30;
 const LIVE_REFRESH_MS = 10_000;
 const TYPING_MS = 400;
+const DEFAULT_THRESHOLD = 50;
 
 interface Loaded {
   source: string;
@@ -46,6 +49,9 @@ export function App() {
   const [live, setLive] = useState(false);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [model, setModel] = useState("");
+  const [latest, setLatest] = useState<Latest[]>([]);
+  const [thresholdText, setThresholdText] = useState(String(DEFAULT_THRESHOLD));
+  const [latestError, setLatestError] = useState(false);
   const [cursor, setCursor] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -74,6 +80,13 @@ export function App() {
         ])
           .then(([series, scores]) => {
             setLoaded({ source: query.source, series, scores });
+            api.latest().then(
+              (l) => {
+                setLatest(l);
+                setLatestError(false);
+              },
+              () => setLatestError(true),
+            );
             setError(null);
           })
           .catch((e: Error) => {
@@ -125,6 +138,14 @@ export function App() {
     [current, shownModel],
   );
   const meta = sources.find((s) => s.id === source);
+  const parsedThreshold = Number(thresholdText);
+  const threshold =
+    thresholdText.trim() !== "" &&
+    Number.isFinite(parsedThreshold) &&
+    parsedThreshold >= 0 &&
+    parsedThreshold <= 100
+      ? parsedThreshold
+      : DEFAULT_THRESHOLD;
 
   const readout = useMemo(() => {
     if (cursor === null) {
@@ -218,6 +239,16 @@ export function App() {
           />
           Live (last {LIVE_MINUTES} min)
         </label>
+        <label title="Provisional: not yet evaluated against labelled events">
+          Alert threshold (provisional)
+          <input
+            type="number"
+            min={0}
+            max={100}
+            value={thresholdText}
+            onChange={(e) => setThresholdText(e.target.value)}
+          />
+        </label>
       </section>
 
       {meta?.kind === "simulation" && (
@@ -250,6 +281,7 @@ export function App() {
             height={180}
             domain={[0, 100]}
             dots
+            threshold={threshold}
             events={events}
             cursor={cursor}
             onCursor={setCursor}
@@ -288,6 +320,15 @@ export function App() {
           <p className="unit">No scores in this range.</p>
         )}
       </section>
+
+      <AlertList scores={shown} threshold={threshold} onPick={setCursor} />
+      <SourceTable
+        sources={sources}
+        latest={latestError ? null : latest}
+        threshold={threshold}
+        selected={source}
+        onSelect={setSource}
+      />
 
       {events
         .filter((e) => range && e.ends_us >= range.f && e.starts_us <= range.t)

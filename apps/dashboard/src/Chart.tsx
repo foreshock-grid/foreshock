@@ -23,6 +23,7 @@ export interface ChartProps {
   domain?: [number, number];
   dots?: boolean;
   maxGap?: number;
+  threshold?: number;
   events: GridEvent[];
   cursor: number | null;
   onCursor: (t_us: number | null) => void;
@@ -108,6 +109,15 @@ export function Chart(p: ChartProps) {
             {tickLabel(t, p.to_us - p.from_us)}
           </text>
         ))}
+        {p.threshold !== undefined && (
+          <line
+            className="threshold"
+            x1={PAD.left}
+            x2={W - PAD.right}
+            y1={sy(p.threshold)}
+            y2={sy(p.threshold)}
+          />
+        )}
         <path className="line" d={linePath(p.xs, p.ys, sx, sy, p.maxGap)} />
         {p.dots &&
           p.xs.map((x, i) => {
