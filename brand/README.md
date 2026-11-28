@@ -4,7 +4,7 @@
 - **Wordmark:** "foreshock", lowercase, Outfit, weight 600, tight letter-spacing.
 - **Favicon:** only the two outer rings (at 16 px the three merge).
 - **Rejected:** circle with a pulse line (cardiology cliché).
-- **Names:** legal Foreshock Grid; short brand Foreshock. Tagline: "Every blackout has a foreshock."
+- **Names:** project and brand Foreshock; organisation Foreshock Grid. Tagline: "Every blackout has a foreshock."
 
 ## Files
 

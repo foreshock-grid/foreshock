@@ -20,7 +20,7 @@
 
 ---
 
-Foreshock Grid places inexpensive sensors at the distribution level of the power grid. Each one measures frequency every mains cycle (~50 per second, GPS-timestamped) and RMS voltage. A stability engine tracks the frequency and damping of oscillation modes in sliding windows, and a risk model turns them into a 0–100 score that explains why it went up. The alert goes to critical sites (hospitals, data centres, telecoms, industry) and to distribution operators.
+Foreshock places inexpensive sensors at the distribution level of the power grid. Each one measures frequency every mains cycle (~50 per second, GPS-timestamped) and RMS voltage. A stability engine tracks the frequency and damping of oscillation modes in sliding windows, and a risk model turns them into a 0–100 score that explains why it went up. The alert goes to critical sites (hospitals, data centres, telecoms, industry) and to distribution operators.
 
 It detects instability and buys time to react. It does not predict blackouts.
 
