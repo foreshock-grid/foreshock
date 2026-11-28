@@ -1,11 +1,9 @@
-# Large or third-party data: never versioned, provenance lives in data/README.md
 data/raw/
 data/processed/
 *.parquet
 *.h5
 *.zip
 
-# Build output
 build/
 target/
 __pycache__/
@@ -14,6 +12,5 @@ __pycache__/
 node_modules/
 .pio/
 
-# Secrets
 .env
 .env.*

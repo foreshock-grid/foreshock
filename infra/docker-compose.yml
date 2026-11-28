@@ -1,5 +1,3 @@
-# Local development stack: MQTT broker + TimescaleDB.
-# Start: docker compose -f infra/docker-compose.yml up -d
 services:
   mqtt:
     image: eclipse-mosquitto:2

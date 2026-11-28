@@ -12,3 +12,5 @@ Reversing a decision is a new line, never an edit of an old one.
 | 2026-11 | Logo: three open concentric rings, each gap rotated a bit more (seismic wave). Rejected: circle with pulse line (reads as cardiology). | Team | Distinctive, no health connotation. |
 | 2026-11 | Wording rule: "instability detection", never "blackout prediction". | Team | Avoid over-promising. |
 | 2026-11 | Every number in the deck has a recorded source; every simulated figure is labelled as simulation. | Team | Scientific-basis criterion (20 %). |
+| 2026-11-28 | Team-wide engineering standards in CONTRIBUTING.md: Conventional Commits with sole member authorship, fixed folder architecture, no code comments, fastest-language rule, standard README structure. | trick230 | Consistent, professional repository across all members and agents. |
+| 2026-11-28 | Languages: firmware C++ (ESP-IDF); ingest, engine and tools Rust; dashboard TypeScript. | trick230 | Fastest practical language per part. |

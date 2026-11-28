@@ -1,3 +1,3 @@
 # ingest
 
-MQTT → TimescaleDB or ClickHouse ingestion service, C++ or Rust (CTO).
+MQTT → TimescaleDB or ClickHouse ingestion service, Rust (CTO).

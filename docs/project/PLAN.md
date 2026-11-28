@@ -75,7 +75,7 @@ Measures frequency every mains cycle (~50 per second, from zero crossings, GPS-t
 ## 7. The software
 
 ```
-sensors --MQTT--> ingest (C++ or Rust) --> time-series DB (TimescaleDB or ClickHouse)
+sensors --MQTT--> ingest (Rust) --> time-series DB (TimescaleDB or ClickHouse)
                                                   |
                          stability engine (sliding windows 5-20 min, Prony / ARMA:
                          frequency and damping of each oscillation mode)

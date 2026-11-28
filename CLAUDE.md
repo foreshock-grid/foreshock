@@ -10,7 +10,12 @@ Read docs/project/PLAN.md first. Decisions: docs/project/DECISIONS.md (add one l
 - Large data never in git: data/raw/, data/processed/; provenance in data/README.md.
 - Safety: only the enclosed CE transformer touches 230 V.
 - main is protected: changes go in by PR with one approval.
-- Commits: author and committer are only the member who made the commit (their own git identity). No Co-Authored-By, Claude-Session or any other trailer; never another member's identity.
+- Engineering standards in CONTRIBUTING.md bind every member and agent:
+  - Commits: Conventional Commits `type(scope): subject`, English, imperative. Author and committer are only the member who made the commit; no Co-Authored-By, Claude-Session or other trailer; never another member's identity.
+  - Folder architecture fixed (docs/architecture/OVERVIEW.md); new top-level folders need a decision-log line.
+  - No comments in code (no docstrings, no commented-out code).
+  - Languages: firmware C++ (ESP-IDF); ingest, engine, tools Rust; dashboard TypeScript. Other languages need a decision-log line.
+  - READMEs follow the structure in CONTRIBUTING.md section 6.
 
 ## Layout
-See docs/architecture/OVERVIEW.md. firmware/sensor · hardware/sensor · services/ingest · services/engine · apps/dashboard · infra · data · scripts/data · brand · docs/{project,research,pitch,architecture,business}
+See docs/architecture/OVERVIEW.md. firmware/sensor · hardware/sensor · services/ingest · services/engine · apps/dashboard · infra · data · tools · brand · docs/{project,research,pitch,architecture,business}

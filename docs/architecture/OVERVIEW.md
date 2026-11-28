@@ -8,7 +8,7 @@ ESP32 sensor (firmware/sensor)
         |
         | MQTT
         v
-ingest service (services/ingest, C++ or Rust)
+ingest service (services/ingest, Rust)
         |
         v
 time-series DB (TimescaleDB or ClickHouse; local stack in infra/)
@@ -37,7 +37,7 @@ dashboard (apps/dashboard)
 | `apps/dashboard/` | dashboard and reconstruction mode | Data |
 | `infra/` | local stack (MQTT broker, database) | CTO / Data |
 | `data/` | dataset provenance; data itself not versioned | Data |
-| `scripts/data/` | dataset download tools | Data / Risk |
+| `tools/` | developer tools, e.g. `fetch-energy-charts` | Data / Risk |
 | `brand/` | logo and identity | Data |
 | `docs/project/` | plan, decision log | All |
 | `docs/research/` | sources | All |
@@ -45,7 +45,8 @@ dashboard (apps/dashboard)
 | `docs/business/` | business model, market, competition | Risk |
 | `docs/architecture/` | this overview, design notes | CTO |
 
+Languages per part: [CONTRIBUTING.md](../../CONTRIBUTING.md#5-languages).
+
 ## Open choices
 
-- Ingest language: C++ or Rust.
 - Database: TimescaleDB or ClickHouse. The local stack in `infra/` starts with TimescaleDB; switching is a decision-log line.

@@ -31,29 +31,14 @@ Not measured yet. The three numbers we will report here, each with its data sour
 2. False alarms per month on normal grid data.
 3. Known events detected.
 
-## Repository
+## Quick start
 
-| Path | Contents |
-|------|----------|
-| `firmware/sensor/` | ESP32 sensor firmware |
-| `hardware/sensor/` | Bill of materials, schematic, safety |
-| `services/ingest/` | MQTT → time-series database |
-| `services/engine/` | Oscillation-mode estimation and risk score |
-| `apps/dashboard/` | Sensor map, live score, alerts, 28 April reconstruction |
-| `infra/` | Local stack (MQTT broker, TimescaleDB) |
-| `data/` | Dataset provenance (data itself is not versioned) |
-| `scripts/data/` | Dataset download tools |
-| `brand/` | Logo and identity |
-| `docs/` | [Plan](docs/project/PLAN.md), [decisions](docs/project/DECISIONS.md), [sources](docs/research/SOURCES.md), [pitch](docs/pitch/), [architecture](docs/architecture/OVERVIEW.md), [business](docs/business/) |
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the pull-request flow.
-
-## Usage
+Requirements: Rust (stable), Docker.
 
 Download 28 April 2025 frequency (Germany, Energy-Charts, CC BY 4.0):
 
 ```bash
-python3 scripts/data/fetch_energy_charts.py
+cargo run --release -p fetch-energy-charts
 ```
 
 Start the local stack (MQTT broker and TimescaleDB):
@@ -65,3 +50,26 @@ docker compose -f infra/docker-compose.yml up -d
 ## Safety
 
 The only thing connected to a socket is the enclosed, CE-marked transformer. Nobody works on 230 V directly.
+
+## Architecture
+
+| Path | Contents |
+|------|----------|
+| `firmware/sensor/` | ESP32 sensor firmware |
+| `hardware/sensor/` | Bill of materials, schematic, safety |
+| `services/ingest/` | MQTT → time-series database |
+| `services/engine/` | Oscillation-mode estimation and risk score |
+| `apps/dashboard/` | Sensor map, live score, alerts, 28 April reconstruction |
+| `infra/` | Local stack (MQTT broker, TimescaleDB) |
+| `data/` | Dataset provenance (data itself is not versioned) |
+| `tools/` | Developer tools (dataset download) |
+| `brand/` | Logo and identity |
+| `docs/` | [Plan](docs/project/PLAN.md), [decisions](docs/project/DECISIONS.md), [sources](docs/research/SOURCES.md), [pitch](docs/pitch/), [architecture](docs/architecture/OVERVIEW.md), [business](docs/business/) |
+
+## Contributing
+
+Standards for commits, folders, code, languages and READMEs: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+Private. All rights reserved.
