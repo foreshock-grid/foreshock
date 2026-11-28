@@ -1,0 +1,16 @@
+data/raw/
+data/processed/
+*.parquet
+*.h5
+*.zip
+
+build/
+target/
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+.pio/
+
+.env
+.env.*
