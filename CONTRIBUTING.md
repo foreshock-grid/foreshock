@@ -4,6 +4,7 @@
 
 1. Branch from `main`: `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `data/<topic>`.
 2. Commit small, self-contained steps. Messages in English, imperative ("Add mode estimator").
+   Author and committer are only you (your own git identity). No Co-Authored-By or other trailers, no tool or AI attribution, never another member's identity.
 3. Open a pull request using the template. `main` is protected: one approval needed.
 
 ## Rules

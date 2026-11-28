@@ -10,6 +10,7 @@ Read docs/project/PLAN.md first. Decisions: docs/project/DECISIONS.md (add one l
 - Large data never in git: data/raw/, data/processed/; provenance in data/README.md.
 - Safety: only the enclosed CE transformer touches 230 V.
 - main is protected: changes go in by PR with one approval.
+- Commits: author and committer are only the member who made the commit (their own git identity). No Co-Authored-By, Claude-Session or any other trailer; never another member's identity.
 
 ## Layout
 See docs/architecture/OVERVIEW.md. firmware/sensor · hardware/sensor · services/ingest · services/engine · apps/dashboard · infra · data · scripts/data · brand · docs/{project,research,pitch,architecture,business}
