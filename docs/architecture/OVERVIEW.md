@@ -1,17 +1,17 @@
 # Architecture overview
 
-Owner: CTO.
+Owner: trick230. Interfaces between the parts: [CONTRACTS.md](CONTRACTS.md).
 
 ```
 ESP32 sensor (firmware/sensor)
   per-cycle frequency (zero crossings, GPS PPS time) + RMS voltage
         |
-        | MQTT
+        | MQTT, foreshock/v1/<sensor>/cycles
         v
 ingest service (services/ingest, Rust)
         |
         v
-time-series DB (TimescaleDB or ClickHouse; local stack in infra/)
+TimescaleDB (schema infra/db, local stack in infra/)
         |
         v
 stability engine (services/engine)
@@ -30,19 +30,19 @@ dashboard (apps/dashboard)
 
 | Path | Contents | Owner |
 |------|----------|-------|
-| `firmware/sensor/` | ESP32 firmware | CTO |
-| `hardware/sensor/` | BOM, schematic, enclosure, safety | CTO |
-| `services/ingest/` | MQTT → time-series DB | CTO |
-| `services/engine/` | mode estimation, risk score, evaluation | Risk |
-| `apps/dashboard/` | dashboard and reconstruction mode | Data |
-| `infra/` | local stack (MQTT broker, database) | CTO / Data |
-| `data/` | dataset provenance; data itself not versioned | Data |
-| `tools/` | developer tools, e.g. `fetch-energy-charts` | Data / Risk |
-| `brand/` | logo and identity | Data |
-| `docs/architecture/` | this overview, design notes | CTO |
+| `firmware/sensor/` | ESP32 firmware | Markley807 |
+| `hardware/sensor/` | BOM, schematic, enclosure, safety | Markley807 |
+| `services/ingest/` | MQTT → database | trick230 |
+| `services/engine/` | data path (trick230); mode estimation, risk score, evaluation (Markley807) | trick230 / Markley807 |
+| `apps/dashboard/` | dashboard and reconstruction mode | trick230 |
+| `infra/` | local stack (MQTT broker, database schema) | trick230 |
+| `data/` | dataset provenance; data itself not versioned | KuroTori21 |
+| `tools/` | developer tools, e.g. `fetch-energy-charts` | KuroTori21 / trick230 |
+| `brand/` | logo and identity | trick230 |
+| `docs/architecture/` | this overview, contracts, design notes | trick230 |
 
 Languages per part: [CONTRIBUTING.md](../../CONTRIBUTING.md#5-languages).
 
 ## Open choices
 
-- Database: TimescaleDB or ClickHouse. The local stack in `infra/` starts with TimescaleDB; switching is a team decision.
+- Database: TimescaleDB, schema v1 in [CONTRACTS.md](CONTRACTS.md#2-storage-ingest-data-loaders--engine-dashboard-v1). ClickHouse stays an option if write volume demands it; switching is a team decision.
