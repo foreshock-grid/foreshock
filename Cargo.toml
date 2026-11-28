@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["tools/fetch-energy-charts"]
+
+[workspace.package]
+edition = "2021"
+license = "LicenseRef-Proprietary"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
