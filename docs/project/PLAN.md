@@ -44,9 +44,11 @@ That gap is what Foreshock fills. Sources for every figure: [SOURCES.md](../rese
 | Final | April 2027 (winners go to Boston in May) |
 | Language | everything in English (Idea Pitch Framework, deck, video); in-person pitch |
 | Enrolment certificate | each member: Iscte certificate as PDF with mobile digital signature. **Request on Monday 30 Nov.** |
-| Lead promoter | first member registered on the form; receives the prize |
+| Lead promoter | first member registered on the form; receives the prize and must issue a one-off invoice: **must not be an FCT grant holder** (Art. 5.7) |
+| Prizes | 1st: invited pitch at MIT $100K in Boston (travel covered) + €5,000; 2nd €3,000; 3rd €2,000 |
+| Bonus | prior semi-final/final/win in a Portuguese business-idea competition (2025 to 6 Dec 2026) counts in our favour |
 
-Scoring: 75 % idea (scientific basis 20, innovation 20, impact 15, maturity 15, plan 15, team 15) and 25 % pitch. No external mentor, so the entry's strength is proof with public data and a working prototype.
+Scoring: 75 % idea (scientific basis 20, innovation 20, impact 15, maturity 15, plan 15, team 15) and 25 % pitch, each scored 0–5 per jury member. No external mentor, so the entry's strength is proof with public data and a working prototype. Criterion-by-criterion gaps: [REGULATION_CHECK.md](../pitch/REGULATION_CHECK.md).
 
 ## 5. Team and roles
 
@@ -132,6 +134,10 @@ Large data files never go into version control; their origin is recorded in [`da
 - [ ] Deck
 - [ ] Video
 - [ ] Funding declaration (none)
+- [ ] Lead promoter (first on the form) is not an FCT grant holder
+- [ ] Public and confidential information marked
+- [ ] Data licences credited (Energy-Charts CC BY 4.0, KIT, NESO)
+- [ ] Video only if the form asks for it (the regulation does not)
 - [ ] Everything in English
 
 ## 10. Deck (12 slides)

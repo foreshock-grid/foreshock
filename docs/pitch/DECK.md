@@ -5,7 +5,7 @@ Design: data lead. Each claim on a slide must have a row in [SOURCES.md](../rese
 | # | Slide | Key message | Sources needed | Owner | Status |
 |---|-------|-------------|----------------|-------|--------|
 | 1 | Opening | "28 April 2025, 11:33. Everyone in this room lost power." | blackout time | All | |
-| 2 | Scale and cost | ~60 million people, most severe European failure in two decades | people affected, cost | Risk | |
+| 2 | Scale and cost | ~60 million people, most severe European failure in two decades; impact must be **demonstrated** (criterion c) | people affected, cost, services down | Risk | |
 | 3 | The signals existed | 0.63 Hz local, then 0.2 Hz inter-area oscillation; PMUs saw poorly damped oscillations from ~11:20 | ENTSO-E, INESC TEC | Risk | |
 | 4 | Why nobody saw them | too few PMUs; no real-time view of small solar in distribution | ENTSO-E | Risk | |
 | 5 | The solution | sensors + AI + 0–100 risk score with explanation | | CTO | |
