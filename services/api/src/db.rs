@@ -1,0 +1,238 @@
+use anyhow::{Context, Result};
+use serde::Serialize;
+use std::sync::Arc;
+use tokio::sync::RwLock;
+use tokio_postgres::{Client, NoTls};
+
+pub const MAX_POINTS: u32 = 10_000;
+
+const TO_US: &str = "SELECT (extract(epoch FROM $1::text::timestamptz) * 1000000)::bigint";
+
+const SOURCES: &str = "SELECT id, kind, region, lat, lon, rate_hz, licence, \
+     (extract(epoch FROM last_seen) * 1000000)::bigint FROM sources ORDER BY id";
+
+const SAMPLES: &str =
+    "SELECT (floor((extract(epoch FROM time) * 1000000)::float8 / $4) * $4)::bigint AS b, \
+     avg(hz), avg(vrms)::float8 \
+     FROM samples \
+     WHERE source = $1 \
+     AND time >= 'epoch'::timestamptz + $2 * interval '1 microsecond' \
+     AND time <= 'epoch'::timestamptz + $3 * interval '1 microsecond' \
+     GROUP BY b ORDER BY b";
+
+const SCORES: &str =
+    "SELECT (extract(epoch FROM time) * 1000000)::bigint, model, window_s, score, reason, modes \
+     FROM scores \
+     WHERE source = $1 \
+     AND time >= 'epoch'::timestamptz + $2 * interval '1 microsecond' \
+     AND time <= 'epoch'::timestamptz + $3 * interval '1 microsecond' \
+     AND ($4::text IS NULL OR model = $4) \
+     ORDER BY model, window_s, time";
+
+const EVENTS: &str = "SELECT id, label, (extract(epoch FROM starts) * 1000000)::bigint, \
+     (extract(epoch FROM ends) * 1000000)::bigint, description, reference \
+     FROM events ORDER BY starts";
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Source {
+    pub id: String,
+    pub kind: String,
+    pub region: Option<String>,
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
+    pub rate_hz: Option<f32>,
+    pub licence: Option<String>,
+    pub last_seen_us: Option<i64>,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Series {
+    pub bucket_us: i64,
+    pub t_us: Vec<i64>,
+    pub hz: Vec<Option<f64>>,
+    pub vrms: Vec<Option<f64>>,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Score {
+    pub t_us: i64,
+    pub model: String,
+    pub window_s: i32,
+    pub score: f32,
+    pub reason: String,
+    pub modes: serde_json::Value,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Event {
+    pub id: String,
+    pub label: String,
+    pub starts_us: i64,
+    pub ends_us: i64,
+    pub description: String,
+    pub reference: String,
+}
+
+pub struct Db {
+    url: String,
+    client: RwLock<Arc<Client>>,
+}
+
+async fn open(url: &str) -> Result<Client> {
+    let (client, connection) = tokio_postgres::connect(url, NoTls)
+        .await
+        .context("cannot connect to the database")?;
+    tokio::spawn(async move {
+        if let Err(e) = connection.await {
+            eprintln!("database connection closed: {e}");
+        }
+    });
+    Ok(client)
+}
+
+impl Db {
+    pub async fn connect(url: &str) -> Result<Self> {
+        Ok(Self {
+            url: url.to_owned(),
+            client: RwLock::new(Arc::new(open(url).await?)),
+        })
+    }
+
+    async fn client(&self) -> Result<Arc<Client>> {
+        let current = self.client.read().await.clone();
+        if !current.is_closed() {
+            return Ok(current);
+        }
+        let mut slot = self.client.write().await;
+        if slot.is_closed() {
+            *slot = Arc::new(open(&self.url).await?);
+        }
+        Ok(slot.clone())
+    }
+
+    pub async fn to_us(&self, time: &str) -> Result<Option<i64>> {
+        match self.client().await?.query_one(TO_US, &[&time]).await {
+            Ok(row) => Ok(Some(row.get(0))),
+            Err(e) if e.as_db_error().is_some() => Ok(None),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    pub async fn sources(&self) -> Result<Vec<Source>> {
+        let rows = self.client().await?.query(SOURCES, &[]).await?;
+        Ok(rows
+            .iter()
+            .map(|r| Source {
+                id: r.get(0),
+                kind: r.get(1),
+                region: r.get(2),
+                lat: r.get(3),
+                lon: r.get(4),
+                rate_hz: r.get(5),
+                licence: r.get(6),
+                last_seen_us: r.get(7),
+            })
+            .collect())
+    }
+
+    pub async fn rate_hz(&self, source: &str) -> Result<Option<f64>> {
+        let row = self
+            .client()
+            .await?
+            .query_opt("SELECT rate_hz FROM sources WHERE id = $1", &[&source])
+            .await?;
+        Ok(row.map(|r| r.get::<_, Option<f32>>(0).map_or(1.0, f64::from)))
+    }
+
+    pub async fn samples(
+        &self,
+        source: &str,
+        from_us: i64,
+        to_us: i64,
+        bucket_us: i64,
+    ) -> Result<Series> {
+        let rows = self
+            .client()
+            .await?
+            .query(
+                SAMPLES,
+                &[
+                    &source,
+                    &(from_us as f64),
+                    &(to_us as f64),
+                    &(bucket_us as f64),
+                ],
+            )
+            .await?;
+        Ok(Series {
+            bucket_us,
+            t_us: rows.iter().map(|r| r.get(0)).collect(),
+            hz: rows.iter().map(|r| r.get(1)).collect(),
+            vrms: rows.iter().map(|r| r.get(2)).collect(),
+        })
+    }
+
+    pub async fn scores(
+        &self,
+        source: &str,
+        from_us: i64,
+        to_us: i64,
+        model: Option<&str>,
+    ) -> Result<Vec<Score>> {
+        let rows = self
+            .client()
+            .await?
+            .query(
+                SCORES,
+                &[&source, &(from_us as f64), &(to_us as f64), &model],
+            )
+            .await?;
+        Ok(rows
+            .iter()
+            .map(|r| Score {
+                t_us: r.get(0),
+                model: r.get(1),
+                window_s: r.get(2),
+                score: r.get(3),
+                reason: r.get(4),
+                modes: r.get(5),
+            })
+            .collect())
+    }
+
+    pub async fn events(&self) -> Result<Vec<Event>> {
+        let rows = self.client().await?.query(EVENTS, &[]).await?;
+        Ok(rows
+            .iter()
+            .map(|r| Event {
+                id: r.get(0),
+                label: r.get(1),
+                starts_us: r.get(2),
+                ends_us: r.get(3),
+                description: r.get(4),
+                reference: r.get(5),
+            })
+            .collect())
+    }
+}
+
+pub fn bucket_us(from_us: i64, to_us: i64, rate_hz: f64, points: u32) -> i64 {
+    let sample = (1e6 / rate_hz).round().max(1.0) as i64;
+    let span = (to_us - from_us).max(0);
+    let wanted = (span / i64::from(points.clamp(1, MAX_POINTS))).max(1);
+    (wanted + sample - 1) / sample * sample
+}
+
+#[cfg(test)]
+mod tests {
+    use super::bucket_us;
+
+    #[test]
+    fn buckets_are_whole_samples() {
+        assert_eq!(bucket_us(0, 3_600_000_000, 1.0, 4000), 1_000_000);
+        assert_eq!(bucket_us(0, 3_600_000_000, 1.0, 1000), 4_000_000);
+        assert_eq!(bucket_us(0, 60_000_000, 50.0, 5000), 20_000);
+        assert_eq!(bucket_us(0, 60_000_000, 50.0, 1000), 60_000);
+        assert_eq!(bucket_us(0, 0, 1.0, 0), 1_000_000);
+    }
+}

@@ -62,6 +62,7 @@ The fastest practical language for each part. A different language is a team dec
 | `firmware/` | C++ (ESP-IDF) | native on the ESP32, deterministic timing for zero crossings |
 | `services/ingest` | Rust | zero-cost abstractions, no GC pauses on the hot path |
 | `services/engine` | Rust | numerical hot loops (Prony / ARMA) at native speed |
+| `services/api` | Rust | one toolchain and one database client with the engine |
 | `tools/` | Rust | one toolchain with the services |
 | `apps/dashboard` | TypeScript | the only native language of the browser; heavy compute stays in Rust (server or WebAssembly) |
 | Database | SQL (TimescaleDB or ClickHouse) | |

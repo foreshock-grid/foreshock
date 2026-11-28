@@ -22,7 +22,10 @@ risk model (services/engine)
   CUSUM / regime models + learned model -> score 0-100 with explanation
         |
         v
-dashboard (apps/dashboard)
+API (services/api, Rust): HTTP JSON over the database, serves the dashboard
+        |
+        v
+dashboard (apps/dashboard, TypeScript)
   sensor map, live score, alerts, 28 April reconstruction mode
 ```
 
@@ -34,6 +37,7 @@ dashboard (apps/dashboard)
 | `hardware/sensor/` | BOM, schematic, enclosure, safety | Markley807 |
 | `services/ingest/` | MQTT → database | trick230 |
 | `services/engine/` | data path (trick230); mode estimation, risk score, evaluation (Markley807) | trick230 / Markley807 |
+| `services/api/` | read-only HTTP API for the dashboard | trick230 |
 | `apps/dashboard/` | dashboard and reconstruction mode | trick230 |
 | `infra/` | local stack (MQTT broker, database schema) | trick230 |
 | `data/` | dataset provenance; data itself not versioned | KuroTori21 |

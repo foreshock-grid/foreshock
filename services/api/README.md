@@ -1,0 +1,54 @@
+<div align="center">
+
+# foreshock-api
+
+**Serves sources, samples, scores and labelled events from the database to the dashboard.**
+
+[![ci](https://github.com/foreshock-grid/foreshock/actions/workflows/ci.yml/badge.svg)](https://github.com/foreshock-grid/foreshock/actions/workflows/ci.yml)
+![Rust](https://img.shields.io/badge/rust-2021-b7410e)
+
+</div>
+
+```console
+$ cargo run --release -p foreshock-api -- --dashboard apps/dashboard/dist
+api: http://127.0.0.1:8080
+$ curl -s 'http://127.0.0.1:8080/api/samples?source=energy-charts:DE-Freiburg&from=2025-04-28T10:00Z&to=2025-04-28T10:40Z&points=600' | jq '{bucket_us, n: (.t_us | length)}'
+{
+  "bucket_us": 4000000,
+  "n": 601
+}
+```
+
+<sub>A local run on Energy-Charts 1 s frequency for 28 April 2025: 40 minutes asked at 600 points come back as 4 s averages.</sub>
+
+A small read-only HTTP server over the TimescaleDB schema. It implements the [dashboard API contract](../../docs/architecture/CONTRACTS.md#6-dashboard-api-database--dashboard-v1) and, optionally, serves the built dashboard from the same address.
+
+## Highlights
+
+- **Bounded responses.** Samples are averaged in the database into buckets of whole sample periods, at most 10000 per request, so a day of 50 Hz data reaches the browser as a few thousand points.
+- **Contract errors.** An unknown source is `404`, a bad time or reversed range is `400`; database errors are logged and returned as `500` without details.
+- **One binary.** `--dashboard` serves the built single-page app with an `index.html` fallback, so the demo needs no other web server.
+
+## Usage
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `--listen` | `FORESHOCK_API_LISTEN` or `127.0.0.1:8080` | address to listen on |
+| `--dashboard` | | built dashboard to serve at `/` |
+| `--db` | `FORESHOCK_DB` or the local stack | database connection |
+
+Routes and fields are in the [contract](../../docs/architecture/CONTRACTS.md#6-dashboard-api-database--dashboard-v1).
+
+## Development
+
+```bash
+cargo test -p foreshock-api
+FORESHOCK_TEST_DB="host=localhost user=foreshock password=foreshock-dev dbname=foreshock" cargo test -p foreshock-api -- --ignored
+```
+
+| Path | Contents |
+|------|----------|
+| `src/db.rs` | queries and bucket size |
+| `src/routes.rs` | routes and errors |
+| `src/main.rs` | command line and server |
+| `tests/db.rs` | database test |

@@ -108,3 +108,16 @@ The `events` table. One row per labelled period:
 | `reference` | source of the label: a row of the sources list or a report |
 
 An event is not tied to one source: the evaluation scores every source that has samples in its range.
+
+## 6. Dashboard API (database → dashboard), v1
+
+HTTP, JSON, read-only, served by `services/api`. Times in requests are any PostgreSQL time format, e.g. `2025-04-28T10:00Z`; times in responses are Unix microseconds.
+
+| Request | Response |
+|---------|----------|
+| `GET /api/sources` | array of `{ id, kind, region, lat, lon, rate_hz, licence, last_seen_us }` |
+| `GET /api/samples?source&from&to[&points]` | `{ bucket_us, t_us[], hz[], vrms[] }` |
+| `GET /api/scores?source&from&to[&model]` | array of `{ t_us, model, window_s, score, reason, modes }`, rows of section 4 |
+| `GET /api/events` | array of `{ id, label, starts_us, ends_us, description, reference }`, rows of section 5 |
+
+`samples` averages the source into buckets of `bucket_us`, a whole number of sample periods chosen so that the range gives about `points` buckets (default 2000, at most 10000; one more when the range is not aligned). Buckets are aligned to multiples of `bucket_us` since the Unix epoch, so the first `t_us` may lie before `from`; `from` and `to` are both inclusive. `t_us` is the bucket start; a bucket without samples has no entry, and a bucket without frequency or voltage has `null` there. On `samples` and `scores`, an unknown source is `404`, a bad time or `to` before `from` is `400`.
