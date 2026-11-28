@@ -10,7 +10,7 @@ const API: &str = "https://api.energy-charts.info/frequency";
 #[derive(Parser)]
 #[command(about = "Download grid frequency from the Energy-Charts API (Fraunhofer ISE, CC BY 4.0)")]
 struct Args {
-    #[arg(long, default_value = "DE")]
+    #[arg(long, default_value = "DE-Freiburg")]
     region: String,
     #[arg(long, default_value = "2025-04-28T10:00Z")]
     start: String,
@@ -43,13 +43,15 @@ fn to_csv(f: &Frequency) -> String {
 
 fn main() -> Result<()> {
     let a = Args::parse();
-    let body = ureq::get(API)
-        .query("region", &a.region)
-        .query("start", &a.start)
-        .query("end", &a.end)
-        .call()
+    let body = reqwest::blocking::Client::builder()
+        .timeout(std::time::Duration::from_secs(120))
+        .build()?
+        .get(API)
+        .query(&[("region", &a.region), ("start", &a.start), ("end", &a.end)])
+        .send()
         .context("request to Energy-Charts failed")?
-        .into_string()?;
+        .error_for_status()?
+        .text()?;
     let freq: Frequency = serde_json::from_str(&body).context("unexpected response format")?;
 
     fs::create_dir_all(&a.out)?;
