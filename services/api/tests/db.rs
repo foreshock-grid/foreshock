@@ -18,7 +18,8 @@ async fn reads_buckets_scores_and_sources() {
              DELETE FROM samples WHERE source = 'test:api' AND time = to_timestamp(1006) OR source = 'test:api' AND time = to_timestamp(1007); \
              INSERT INTO scores (time, source, model, window_s, score, reason, modes) \
              VALUES (to_timestamp(1005), 'test:api', 'm', 600, 42, 'r', '[]'), \
-             (to_timestamp(1005), 'test:api', 'n', 600, 7, 's', '[]')",
+             (to_timestamp(1005), 'test:api', 'n', 600, 7, 's', '[]'), \
+             (to_timestamp(1003), 'test:api', 'm', 600, 99, 'old', '[]')",
         )
         .await
         .unwrap();
@@ -48,8 +49,25 @@ async fn reads_buckets_scores_and_sources() {
     assert_eq!(series.vrms, vec![None; 4]);
 
     let all = db.scores("test:api", from, to, None).await.unwrap();
-    assert_eq!(all.len(), 2);
+    assert_eq!(all.len(), 3);
     let m = db.scores("test:api", from, to, Some("m")).await.unwrap();
-    assert_eq!(m.len(), 1);
-    assert_eq!((m[0].t_us, m[0].score), (1_005_000_000, 42.0));
+    assert_eq!(m.len(), 2);
+    assert_eq!((m[1].t_us, m[1].score), (1_005_000_000, 42.0));
+
+    let latest = db.latest().await.unwrap();
+    let mine: Vec<_> = latest.iter().filter(|l| l.source == "test:api").collect();
+    assert_eq!(mine.len(), 2);
+    assert_eq!(
+        (mine[0].score.model.as_str(), mine[0].score.score),
+        ("m", 42.0)
+    );
+
+    setup
+        .batch_execute(
+            "DELETE FROM scores WHERE source = 'test:api'; \
+             DELETE FROM samples WHERE source = 'test:api'; \
+             DELETE FROM sources WHERE id = 'test:api'",
+        )
+        .await
+        .unwrap();
 }

@@ -1,4 +1,4 @@
-use crate::db::{bucket_us, Db, Event, Score, Series, Source};
+use crate::db::{bucket_us, Db, Event, Latest, Score, Series, Source};
 use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
@@ -82,6 +82,10 @@ async fn scores(State(db): State<Arc<Db>>, Query(r): Query<Range>) -> Result<Vec
     ))
 }
 
+async fn latest(State(db): State<Arc<Db>>) -> Result<Vec<Latest>> {
+    Ok(Json(db.latest().await?))
+}
+
 async fn events(State(db): State<Arc<Db>>) -> Result<Vec<Event>> {
     Ok(Json(db.events().await?))
 }
@@ -91,6 +95,7 @@ pub fn api(db: Arc<Db>) -> Router {
         .route("/api/sources", get(sources))
         .route("/api/samples", get(samples))
         .route("/api/scores", get(scores))
+        .route("/api/latest", get(latest))
         .route("/api/events", get(events))
         .with_state(db)
 }
