@@ -68,18 +68,21 @@ The fastest practical language for each part. A different language needs a decis
 
 ## 6. READMEs
 
-Every README follows this order; sections that do not apply are left out, never left empty:
+Modelled on the best-presented READMEs (uv, ripgrep, bun, tauri, ollama). A reader understands the value in 10 seconds and how to use it in one minute; every line earns its place.
 
-1. Centred header: name, one-line tagline, short description.
-2. Highlights: 3–5 bullets with concrete facts.
-3. Measured proof: real numbers with their source; "not measured yet" until they exist.
-4. Quick start: install, build and run commands that work as written.
-5. Usage.
-6. Architecture or layout.
-7. Links to deeper docs in `docs/`.
-8. Contributing and licence.
+Order (sections without content are dropped, never left empty):
 
-Facts are checked against the code before merge.
+1. Centred header: logo, name, one-line value proposition (one plain sentence), 3–5 flat badges.
+2. Hero: screenshot, GIF or a real abridged terminal run, with a `<sub>` caption saying what it shows.
+3. One short paragraph: what it is, for whom, what makes it different.
+4. Highlights: 4–6 bullets, lead in bold, one sentence of concrete value each.
+5. Measured results: a table of real numbers with the method in one line; "not measured yet" until they exist.
+6. Installation and usage: the shortest working commands.
+7. How it works: 3–6 one-line steps.
+8. Development: test, lint and build commands; layout table.
+9. Limitations, acknowledgements, licence.
+
+Rules: at most ~150 lines (depth goes to `docs/`); no `·` separators anywhere (use `/`); no emoji; every number measured or sourced; facts checked against the code before merge; same skeleton across units, wording fitted to each.
 
 ## 7. Project rules
 

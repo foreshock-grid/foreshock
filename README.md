@@ -9,15 +9,6 @@
 
 <p><strong>Every blackout has a foreshock.</strong></p>
 
-<p>Low-cost grid sensors and AI that detect power-grid instability early enough to act on it.</p>
-
-<p>
-  <a href="docs/project/PLAN.md">Plan</a> ·
-  <a href="docs/architecture/OVERVIEW.md">Architecture</a> ·
-  <a href="docs/pitch/DECK.md">Pitch</a> ·
-  <a href="CONTRIBUTING.md">Contributing</a>
-</p>
-
 <p>
   <a href="https://github.com/foreshock-grid/foreshock-grid/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/foreshock-grid/foreshock-grid/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Rust" src="https://img.shields.io/badge/Rust-stable-000000?logo=rust">
@@ -29,11 +20,12 @@
 
 ---
 
-## What it does
-
 Foreshock Grid places inexpensive sensors at the distribution level of the power grid. Each one measures frequency every mains cycle (~50 per second, GPS-timestamped) and RMS voltage. A stability engine tracks the frequency and damping of oscillation modes in sliding windows, and a risk model turns them into a 0–100 score that explains why it went up. The alert goes to critical sites (hospitals, data centres, telecoms, industry) and to distribution operators.
 
 It detects instability and buys time to react. It does not predict blackouts.
+
+> [!IMPORTANT]
+> Hardware safety: the only part connected to a socket is an enclosed, CE-marked 230 V to 9 V AC transformer. Nobody works on 230 V directly.
 
 ## Highlights
 
@@ -42,7 +34,7 @@ It detects instability and buys time to react. It does not predict blackouts.
 - **About €30–40 per sensor.** ESP32, an enclosed CE-marked 230 V → 9 V AC transformer, a GPS module with PPS and a closed case.
 - **Explainable score.** Each alert says which mode's damping dropped or which regime change raised the score.
 
-## Measured proof
+## Results
 
 Not measured yet. The three numbers we will report here, each with its data source:
 
@@ -50,7 +42,7 @@ Not measured yet. The three numbers we will report here, each with its data sour
 2. False alarms per month on normal grid data.
 3. Known events detected.
 
-## Quick start
+## Installation
 
 Requirements: Rust (stable), Docker.
 
@@ -66,11 +58,21 @@ Start the local stack (MQTT broker and TimescaleDB):
 docker compose -f infra/docker-compose.yml up -d
 ```
 
-## Safety
+## How it works
 
-The only thing connected to a socket is the enclosed, CE-marked transformer. Nobody works on 230 V directly.
+1. **Measure:** each sensor timestamps every mains zero crossing with GPS PPS and computes per-cycle frequency and RMS voltage.
+2. **Ingest:** readings stream over MQTT into a time-series database.
+3. **Estimate:** the stability engine fits oscillation modes (Prony / ARMA) over 5–20 minute sliding windows and tracks their frequency and damping.
+4. **Score:** change detection and a learned model turn the modes into a 0–100 risk score with the reason it rose.
+5. **Alert:** the dashboard shows the sensor map, live score and alerts, and replays 28 April 2025.
 
-## Architecture
+## Development
+
+```bash
+cargo fmt --all --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
 
 | Path | Contents |
 |------|----------|
@@ -85,9 +87,11 @@ The only thing connected to a socket is the enclosed, CE-marked transformer. Nob
 | `brand/` | Logo and identity |
 | `docs/` | [Plan](docs/project/PLAN.md), [decisions](docs/project/DECISIONS.md), [sources](docs/research/SOURCES.md), [pitch](docs/pitch/), [architecture](docs/architecture/OVERVIEW.md), [business](docs/business/) |
 
-## Contributing
-
 Standards for commits, folders, code, languages and READMEs: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Acknowledgements
+
+Grid frequency data: [Energy-Charts](https://www.energy-charts.info) (Fraunhofer ISE, CC BY 4.0).
 
 ## Licence
 
