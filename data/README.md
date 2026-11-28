@@ -10,3 +10,6 @@ Large data files are never committed. Raw downloads go to `data/raw/` and derive
 | KIT power grid frequency database (2017–2020, 1 s) | KIT | | | | `data/raw/kit/` |
 | NESO historic frequency (1 s) | NESO data portal | | | | `data/raw/neso/` |
 | Iberian separation, 24 Jul 2021 | | | | | `data/raw/2021-07-24/` |
+| Natural Earth 1:50m Admin 0 Countries v5.1.2 (map outlines) | `https://github.com/nvkelso/natural-earth-vector` | public domain | 2026-11-28 | trick230 | generated from it and committed as a dashboard asset: `apps/dashboard/src/basemap.json` (115 kB, 38 kB gzipped); the source file is not kept |
+
+The demo places `energy-charts:DE-Freiburg` at 47.99° N, 7.85° E, the centre of the city of Freiburg, not the exact position of the meter.

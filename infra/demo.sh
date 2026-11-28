@@ -29,7 +29,7 @@ fi
 
 echo "demo: loading $source_id"
 {
-  echo "INSERT INTO sources (id, kind, region, rate_hz, licence) VALUES ('$source_id', 'energy-charts', 'DE-Freiburg', 1, 'CC BY 4.0') ON CONFLICT (id) DO NOTHING;"
+  echo "INSERT INTO sources (id, kind, region, lat, lon, rate_hz, licence) VALUES ('$source_id', 'energy-charts', 'DE-Freiburg', 47.99, 7.85, 1, 'CC BY 4.0') ON CONFLICT (id) DO UPDATE SET lat = coalesce(sources.lat, EXCLUDED.lat), lon = coalesce(sources.lon, EXCLUDED.lon);"
   echo "CREATE TEMP TABLE load (s bigint, hz float8);"
   echo "COPY load FROM STDIN WITH (FORMAT csv, HEADER true);"
   cat "$csv"
