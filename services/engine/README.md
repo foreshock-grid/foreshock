@@ -1,3 +1,86 @@
-# engine
+<div align="center">
 
-Stability engine and risk model in Rust (risk lead): Prony / ARMA mode estimation over 5–20 min sliding windows, CUSUM and regime models, 0–100 score with explanation.
+# foreshock-engine
+
+**Scores grid frequency in sliding windows so that instability shows up as a rising number.**
+
+[![ci](https://github.com/foreshock-grid/foreshock/actions/workflows/ci.yml/badge.svg)](https://github.com/foreshock-grid/foreshock/actions/workflows/ci.yml)
+![Rust](https://img.shields.io/badge/rust-2021-b7410e)
+
+</div>
+
+```console
+$ cargo run --release -p foreshock-engine -- --source energy-charts:DE-Freiburg --from 2025-04-28T09:40Z --to 2025-04-28T10:40Z --step-s 300
+engine: energy-charts:DE-Freiburg 4203 samples at 1 Hz, model band-power, window 600 s, step 300 s
+2025-04-28 09:40:00Z    8.4  8 % of 0.05–0.5 Hz power is in 0.15–0.25 Hz; strongest component 0.070 Hz
+2025-04-28 09:55:00Z    6.4  6 % of 0.05–0.5 Hz power is in 0.15–0.25 Hz; strongest component 0.050 Hz
+2025-04-28 10:10:00Z   21.0  21 % of 0.05–0.5 Hz power is in 0.15–0.25 Hz; strongest component 0.092 Hz
+2025-04-28 10:20:00Z   13.7  14 % of 0.05–0.5 Hz power is in 0.15–0.25 Hz; strongest component 0.050 Hz
+2025-04-28 10:25:00Z   58.3  58 % of 0.05–0.5 Hz power is in 0.15–0.25 Hz; strongest component 0.217 Hz
+2025-04-28 10:30:00Z   15.5  15 % of 0.05–0.5 Hz power is in 0.15–0.25 Hz; strongest component 0.053 Hz
+engine: 13 window(s) scored, 0 skipped
+```
+
+<sub>Real run, abridged: Energy-Charts 1 s frequency measured in Freiburg (Fraunhofer ISE, CC BY 4.0) on 28 April 2025, the day of the Iberian blackout at 10:33 UTC. Each line is the 10-minute window ending at that time.</sub>
+
+The engine reads one source from the database, cuts it into sliding windows on a uniform time grid, passes each window to a model and writes the result to the `scores` table. The window and score formats are the [engine contracts](../../docs/architecture/CONTRACTS.md#3-engine-input-database--engine-v1); the same code path serves 1 s public data and 50 Hz sensor cycles.
+
+## Highlights
+
+- **One window format for every source.** Samples are resampled to the source rate on a grid that ends at the window end, so a model never deals with jitter or rate.
+- **No invented data.** A gap longer than 2 s, or a window not covered at both ends, skips the window instead of filling it.
+- **Pluggable models.** A model is one trait method from window to score, reason and modes; `band-power` is the baseline, and the mode estimator plugs in beside it.
+- **Explained scores.** Every score carries a one-sentence reason for the dashboard.
+- **Rerunnable.** Scores are keyed by source, model, window length and time; a rerun replaces them.
+
+## Results
+
+| Window (UTC, 28 April 2025) | Share of 0.05–0.5 Hz power in 0.15–0.25 Hz | Strongest component |
+|---|---|---|
+| 09:30–09:40 | 8 % | 0.070 Hz |
+| 10:15–10:25 | 58 % | 0.217 Hz |
+
+Measured with the run above (`band-power`, 600 s windows, Hann-windowed and detrended). Single source, single event: this shows the data path works on real data, not detection performance, which needs the evaluation set.
+
+## Usage
+
+Load samples for a source into the database (sensors through the ingest service, public datasets through the loaders), then:
+
+```bash
+cargo run --release -p foreshock-engine -- --source energy-charts:DE-Freiburg --from 2025-04-28T09:40Z --to 2025-04-28T10:40Z
+```
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `--source` | | source id in `sources` |
+| `--from`, `--to` | | first and last window end, any PostgreSQL time format |
+| `--window-s` | `600` | window length, 300 to 1200 s |
+| `--step-s` | `60` | time between window ends |
+| `--max-gap-s` | `2` | longest gap that is interpolated |
+| `--model` | `band-power` | model to run |
+| `--db` | `FORESHOCK_DB` or the local stack | database connection |
+
+## How it works
+
+1. Reads the samples of the source once, from the first window start to the last window end, plus `--max-gap-s` on each side.
+2. For each window end, interpolates frequency (and voltage, when the source has it) onto `window_s × rate_hz` points.
+3. Runs the model: `band-power` detrends, applies a Hann window and measures how much of the 0.05–0.5 Hz power lies in 0.15–0.25 Hz.
+4. Writes score, reason and modes to `scores` and prints one line per window.
+
+## Development
+
+```bash
+cargo test -p foreshock-engine
+FORESHOCK_TEST_DB="host=localhost user=foreshock password=foreshock-dev dbname=foreshock" cargo test -p foreshock-engine -- --ignored
+```
+
+A new model implements `Model` in `src/model.rs` and is added to the `--model` match in `src/main.rs`.
+
+| Path | Contents |
+|------|----------|
+| `src/window.rs` | windows and resampling |
+| `src/model.rs` | `Model` trait, `Assessment`, `Mode` |
+| `src/band_power.rs` | baseline model |
+| `src/store.rs` | database reads and score writes |
+| `src/main.rs` | command line and window loop |
+| `tests/store.rs` | database test |
