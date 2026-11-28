@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS sources (
-    id         text PRIMARY KEY CHECK (id ~ '^[a-z0-9][a-z0-9:._-]{0,63}$'),
+    id         text PRIMARY KEY CHECK (id ~ '^[a-z0-9][A-Za-z0-9:._-]{0,63}$'),
     kind       text NOT NULL CHECK (kind IN ('sensor', 'energy-charts', 'kit', 'neso', 'gridradar', 'simulation')),
     region     text,
     lat        double precision CHECK (lat BETWEEN -90 AND 90),
@@ -22,11 +22,12 @@ CREATE TABLE IF NOT EXISTS samples (
 CREATE TABLE IF NOT EXISTS scores (
     time      timestamptz NOT NULL,
     source    text NOT NULL REFERENCES sources (id),
+    model     text NOT NULL,
     window_s  integer NOT NULL CHECK (window_s > 0),
     score     real NOT NULL CHECK (score BETWEEN 0 AND 100),
     reason    text NOT NULL,
     modes     jsonb NOT NULL DEFAULT '[]',
-    PRIMARY KEY (source, window_s, time)
+    PRIMARY KEY (source, model, window_s, time)
 );
 
 CREATE TABLE IF NOT EXISTS events (

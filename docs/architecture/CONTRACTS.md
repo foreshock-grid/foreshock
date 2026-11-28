@@ -55,10 +55,56 @@ PostgreSQL with TimescaleDB; the schema is [`infra/db/001_schema.sql`](../../inf
 |-------|-------------|------------|---------|
 | `sources` | sensor or dataset | ingest (sensors), loaders (datasets) | engine, dashboard |
 | `samples` | measurement: time, frequency, voltage, quality | ingest, loaders | engine, dashboard |
-| `scores` | engine result for one source and window | engine | dashboard |
+| `scores` | engine result for one source, model and window | engine | dashboard |
 | `events` | labelled period for evaluation | data (KuroTori21) | engine evaluation |
 
 - A source id is the sensor id (`fs-001`) or `<dataset>:<site>` for public data (`energy-charts:DE-Freiburg`). `kind` says which; `simulation` marks simulated data, which is always labelled as such.
 - `samples` holds every rate: 50 Hz sensor cycles and 1 s public data. `rate_hz` in `sources` says which. A missing value in a dataset is a row with `hz` NULL.
 - Loads are idempotent: `(source, time)` is the key of `samples`, and writers use `ON CONFLICT DO NOTHING`.
-- `scores.modes` is a JSON array of `{ "hz": f64, "damping": f64, "amplitude": f64 }`, the oscillation modes found in that window; `reason` says in one sentence what raised the score.
+- `scores` are written as described in section 4.
+
+## 3. Engine input (database → engine), v1
+
+The engine reads one source at a time and cuts it into sliding windows. Every model gets the same `Window`, whatever the source rate, so the code path is the same for 1 s public data and 50 Hz sensor cycles.
+
+| Field | Meaning |
+|-------|---------|
+| `source` | source id |
+| `end_us` | end of the window, Unix microseconds; the score is stored at this time |
+| `rate_hz` | samples per second of the grid: `sources.rate_hz` |
+| `hz` | frequency on a uniform grid of `window_s × rate_hz` points ending at `end_us`, linearly interpolated from the samples |
+| `vrms` | voltage on the same grid, or absent when the voltage has no values, a gap or does not cover the window |
+
+- A window is skipped, not scored, when two neighbouring samples with a frequency are more than `max_gap` apart (default 2 s) anywhere in it, or when it is not covered at both ends. The model never sees a missing value.
+- Defaults: window 600 s, step 60 s. Allowed windows: 300 to 1200 s.
+- `quality` bits are not used in v1.
+
+## 4. Engine output (engine → dashboard), v1
+
+One row in `scores` per source, model, window length and window end.
+
+| Column | Meaning |
+|--------|---------|
+| `time` | window end |
+| `source` | source id |
+| `model` | model that produced it, e.g. `band-power`, `prony` |
+| `window_s` | window length in seconds |
+| `score` | 0 to 100; higher means less stable |
+| `reason` | one sentence on what raised the score, for the dashboard |
+| `modes` | JSON array of `{ "hz": f64, "damping": f64, "amplitude": f64 }`: oscillation modes found in the window; damping ratio as a fraction, amplitude in Hz; empty when the model does not estimate modes |
+
+A rerun replaces the row with the same key, so a model can be scored again after a change.
+
+## 5. Evaluation set (data → engine), v1
+
+The `events` table. One row per labelled period:
+
+| Column | Meaning |
+|--------|---------|
+| `id` | short id, e.g. `iberia-2025-04-28` |
+| `label` | `instability` (the score should rise before `ends`) or `normal` (any alarm is a false alarm) |
+| `starts`, `ends` | time range, UTC |
+| `description` | one sentence |
+| `reference` | source of the label: a row of the sources list or a report |
+
+An event is not tied to one source: the evaluation scores every source that has samples in its range.
