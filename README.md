@@ -58,6 +58,12 @@ Start the local stack (MQTT broker and TimescaleDB):
 docker compose -f infra/docker-compose.yml up -d
 ```
 
+Or run the whole demo with one command: database, 28 April 2025 data, engine scores and the dashboard at http://127.0.0.1:8080 (also needs Node.js):
+
+```bash
+infra/demo.sh
+```
+
 ## How it works
 
 1. **Measure:** each sensor timestamps every mains zero crossing with GPS PPS and computes per-cycle frequency and RMS voltage.

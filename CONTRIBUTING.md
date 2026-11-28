@@ -65,6 +65,7 @@ The fastest practical language for each part. A different language is a team dec
 | `services/api` | Rust | one toolchain and one database client with the engine |
 | `tools/` | Rust | one toolchain with the services |
 | `apps/dashboard` | TypeScript | the only native language of the browser; heavy compute stays in Rust (server or WebAssembly) |
+| `infra/` | Bash, Docker Compose | glue only: start the stack and chain the Rust tools, no logic of its own |
 | Database | SQL (TimescaleDB or ClickHouse) | |
 
 ## 6. READMEs
