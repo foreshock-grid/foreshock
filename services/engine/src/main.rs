@@ -2,6 +2,7 @@ use anyhow::{bail, Result};
 use clap::Parser;
 use foreshock_engine::band_power::BandPower;
 use foreshock_engine::model::Model;
+use foreshock_engine::prony::Prony;
 use foreshock_engine::store::Store;
 use foreshock_engine::window::{Cutter, MAX_WINDOW_S, MIN_WINDOW_S};
 
@@ -64,7 +65,8 @@ async fn main() -> Result<()> {
     }
     let model: Box<dyn Model> = match a.model.as_str() {
         "band-power" => Box::new(BandPower::default()),
-        other => bail!("unknown model {other}; available: band-power"),
+        "prony" => Box::new(Prony::default()),
+        other => bail!("unknown model {other}; available: band-power, prony"),
     };
     let store = Store::connect(&a.db).await?;
     let (from, to) = (store.to_us(&a.from).await?, store.to_us(&a.to).await?);
