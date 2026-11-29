@@ -1,7 +1,7 @@
 use anyhow::{bail, Context, Result};
 use clap::Parser;
 use rumqttc::{AsyncClient, Event, MqttOptions, Packet, QoS};
-use sensor_sim::{batches, cycles, per_second, Injected, Series, Settings};
+use sensor_sim::{batches, cycles, per_second, Injected, Ramp, Series, Settings};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -35,6 +35,11 @@ struct Args {
     vrms: f64,
     #[arg(long, default_value_t = 0.3)]
     vrms_noise: f64,
+    #[arg(
+        long,
+        help = "ramp the voltage linearly from --vrms to VOLTS between the two times, then hold: VOLTS:FROM_UNIX:TO_UNIX"
+    )]
+    voltage: Option<Ramp>,
     #[arg(
         long = "mode",
         help = "inject a mode: HZ:DAMPING:AMPLITUDE_MHZ:FROM_UNIX:TO_UNIX"
@@ -77,6 +82,7 @@ async fn main() -> Result<()> {
         noise_hz: a.noise_mhz / 1000.0,
         vrms: a.vrms,
         vrms_noise: a.vrms_noise,
+        ramp: a.voltage,
         modes: a.modes.clone(),
         seed: a.seed,
     };

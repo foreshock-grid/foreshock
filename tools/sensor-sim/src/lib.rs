@@ -193,11 +193,50 @@ impl Resonator {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Ramp {
+    pub to_v: f64,
+    pub from: f64,
+    pub to: f64,
+}
+
+impl Ramp {
+    pub fn level(&self, base: f64, t: f64) -> f64 {
+        let f = ((t - self.from) / (self.to - self.from)).clamp(0.0, 1.0);
+        base + f * (self.to_v - base)
+    }
+}
+
+impl FromStr for Ramp {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let p: Vec<&str> = s.split(':').collect();
+        if p.len() != 3 {
+            return Err("expected VOLTS:FROM_UNIX:TO_UNIX".into());
+        }
+        let n = |x: &str| x.parse::<f64>().map_err(|e| format!("{x}: {e}"));
+        let r = Self {
+            to_v: n(p[0])?,
+            from: n(p[1])?,
+            to: n(p[2])?,
+        };
+        if !(r.to_v > 0.0 && r.to_v < 1000.0) {
+            return Err("voltage must be between 0 and 1000 V".into());
+        }
+        if r.to.is_nan() || r.to <= r.from {
+            return Err("TO must be after FROM".into());
+        }
+        Ok(r)
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Settings {
     pub noise_hz: f64,
     pub vrms: f64,
     pub vrms_noise: f64,
+    pub ramp: Option<Ramp>,
     pub modes: Vec<Injected>,
     pub seed: u64,
 }
@@ -236,7 +275,8 @@ pub fn cycles(series: &Series, s: &Settings) -> Vec<Cycle> {
         out.push(Cycle {
             t_us: (t * 1e6).round() as i64,
             hz: 1.0 / period + s.noise_hz * rng.gauss(),
-            vrms: (s.vrms + s.vrms_noise * rng.gauss()) as f32,
+            vrms: (s.ramp.map_or(s.vrms, |r| r.level(s.vrms, t)) + s.vrms_noise * rng.gauss())
+                as f32,
         });
     }
     out.dedup_by(|b, a| b.t_us <= a.t_us);
@@ -340,9 +380,36 @@ mod tests {
             noise_hz: 0.0,
             vrms: 230.0,
             vrms_noise: 0.0,
+            ramp: None,
             modes: Vec::new(),
             seed: 1,
         }
+    }
+
+    #[test]
+    fn voltage_ramp_rises_linearly_then_holds() {
+        let r: Ramp = "253:100:110".parse().unwrap();
+        assert_eq!(r.level(230.0, 90.0), 230.0);
+        assert!((r.level(230.0, 105.0) - 241.5).abs() < 1e-9);
+        assert_eq!(r.level(230.0, 200.0), 253.0);
+        assert!("253:110:100".parse::<Ramp>().is_err());
+        assert!("253:100".parse::<Ramp>().is_err());
+        let series = Series::from_csv(
+            &("unix_seconds,hz\n".to_string()
+                + &(0..30)
+                    .map(|i| format!("{},50.0\n", 100 + i))
+                    .collect::<String>()),
+        )
+        .unwrap();
+        let c = cycles(
+            &series,
+            &Settings {
+                ramp: Some(r),
+                ..quiet()
+            },
+        );
+        assert!((f64::from(c[0].vrms) - 230.0).abs() < 0.1);
+        assert!((f64::from(c.last().unwrap().vrms) - 253.0).abs() < 1e-3);
     }
 
     #[test]
