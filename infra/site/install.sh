@@ -51,7 +51,7 @@ mkdir -p /usr/local/share/foreshock/dashboard
 cp -R "$dashboard_dir"/. /usr/local/share/foreshock/dashboard/
 install -D -m 0644 "$here/mosquitto.conf" /etc/mosquitto/conf.d/foreshock.conf
 [ -f /etc/foreshock/foreshock.env ] || install -D -m 0644 "$here/foreshock.env" /etc/foreshock/foreshock.env
-for v in FORESHOCK_ENGINE_MODEL FORESHOCK_ENGINE_STEP_S; do
+for v in FORESHOCK_ENGINE_MODEL FORESHOCK_ENGINE_STEP_S FORESHOCK_PROFILE; do
   grep -q "^$v=" /etc/foreshock/foreshock.env || grep "^$v=" "$here/foreshock.env" >> /etc/foreshock/foreshock.env
 done
 install -m 0644 "$here"/systemd/* /etc/systemd/system/

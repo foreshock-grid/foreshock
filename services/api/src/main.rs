@@ -2,6 +2,7 @@ use anyhow::{Context, Result};
 use clap::Parser;
 use foreshock_api::db::Db;
 use foreshock_api::routes::api;
+use foreshock_api::status::Profile;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tower_http::services::{ServeDir, ServeFile};
@@ -19,12 +20,19 @@ struct Args {
         default_value = "host=localhost user=foreshock password=foreshock-dev dbname=foreshock"
     )]
     db: String,
+    #[arg(
+        long,
+        env = "FORESHOCK_PROFILE",
+        default_value = "business",
+        help = "status page for a home (plain) or a business (scores and detail)"
+    )]
+    profile: Profile,
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
     let a = Args::parse();
-    let mut app = api(Arc::new(Db::connect(&a.db).await?));
+    let mut app = api(Arc::new(Db::connect(&a.db).await?), a.profile);
     if let Some(dir) = &a.dashboard {
         app = app.fallback_service(
             ServeDir::new(dir).not_found_service(ServeFile::new(dir.join("index.html"))),

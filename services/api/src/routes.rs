@@ -4,6 +4,7 @@ use axum::extract::{Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
+use axum::Extension;
 use axum::{Json, Router};
 use serde::Deserialize;
 use std::sync::Arc;
@@ -98,6 +99,7 @@ pub struct StatusQuery {
 
 async fn status(
     State(db): State<Arc<Db>>,
+    Extension(profile): Extension<status::Profile>,
     Query(q): Query<StatusQuery>,
     headers: HeaderMap,
 ) -> std::result::Result<Html<String>, ApiError> {
@@ -122,10 +124,10 @@ async fn status(
             .get(header::ACCEPT_LANGUAGE)
             .and_then(|v| v.to_str().ok()),
     );
-    Ok(Html(status::render(&cards, now_us, lang)))
+    Ok(Html(status::render(&cards, now_us, lang, profile)))
 }
 
-pub fn api(db: Arc<Db>) -> Router {
+pub fn api(db: Arc<Db>, profile: status::Profile) -> Router {
     Router::new()
         .route("/api/sources", get(sources))
         .route("/api/samples", get(samples))
@@ -133,5 +135,6 @@ pub fn api(db: Arc<Db>) -> Router {
         .route("/api/latest", get(latest))
         .route("/api/events", get(events))
         .route("/status", get(status))
+        .layer(Extension(profile))
         .with_state(db)
 }

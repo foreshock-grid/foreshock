@@ -36,6 +36,23 @@ impl Lang {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Profile {
+    Home,
+    Business,
+}
+
+impl std::str::FromStr for Profile {
+    type Err = String;
+    fn from_str(s: &str) -> Result<Self, String> {
+        match s {
+            "home" => Ok(Profile::Home),
+            "business" => Ok(Profile::Business),
+            other => Err(format!("unknown profile {other}; use home or business")),
+        }
+    }
+}
+
 pub struct Card<'a> {
     pub source: &'a Source,
     pub top: Option<&'a Latest>,
@@ -236,8 +253,9 @@ h1{font-size:22px;margin:0 0 12px}\
 .notice{font-size:15px;font-weight:400;margin-top:6px;color:#f0c674}\
 a{color:#58a6ff}";
 
-pub fn render(cards: &[Card], now_us: i64, lang: Lang) -> String {
+pub fn render(cards: &[Card], now_us: i64, lang: Lang, profile: Profile) -> String {
     let pt = lang == Lang::Pt;
+    let business = profile == Profile::Business;
     let alerts = cards.iter().filter(|c| c.state == State::Alert).count();
     let simulated = cards
         .iter()
@@ -338,7 +356,7 @@ pub fn render(cards: &[Card], now_us: i64, lang: Lang) -> String {
             _ => String::new(),
         };
         let score = match (&c.state, c.top) {
-            (State::Normal | State::Alert, Some(t)) => format!("{:.0}", t.score.score),
+            (State::Normal | State::Alert, Some(t)) if business => format!("{:.0}", t.score.score),
             _ => String::new(),
         };
         let why = match (&c.state, c.top) {
@@ -370,6 +388,10 @@ pub fn render(cards: &[Card], now_us: i64, lang: Lang) -> String {
         };
         let last = match (&c.state, c.last_alert) {
             (State::Waiting, _) => String::new(),
+            (_, Some((t, _))) if pt && !business => {
+                format!("Último alerta {}.", ago(lang, now_us, t))
+            }
+            (_, Some((t, _))) if !business => format!("Last alert {}.", ago(lang, now_us, t)),
             (_, Some((t, s))) if pt => {
                 format!("Último alerta {} (pontuação {s:.0}).", ago(lang, now_us, t))
             }
@@ -388,6 +410,7 @@ pub fn render(cards: &[Card], now_us: i64, lang: Lang) -> String {
         };
         let detail = c
             .top
+            .filter(|_| business)
             .map(|t| {
                 format!(
                     "<details><summary>{}</summary>{}, {} {:.1}: {}</details>",
@@ -413,7 +436,17 @@ pub fn render(cards: &[Card], now_us: i64, lang: Lang) -> String {
             escape(&last)
         );
     }
-    let _ = if pt {
+    let _ = if !business {
+        write!(
+            h,
+            "<p class=\"foot\">{}</p></main></body></html>",
+            if pt {
+                format!("Atualiza a cada {REFRESH_S} s.")
+            } else {
+                format!("Refreshes every {REFRESH_S} s.")
+            }
+        )
+    } else if pt {
         write!(
             h,
             "<p class=\"foot\">Pontuação de 0 a 100 por sensor; {ALERT_AT:.0} ou mais é um alerta. \
@@ -516,7 +549,7 @@ mod tests {
             latest("fs-001", "risk", 64.1),
             latest("fs-sim-001", "risk", 10.0),
         ];
-        let h = render(&cards(&s, &l, NOW), NOW, Lang::En);
+        let h = render(&cards(&s, &l, NOW), NOW, Lang::En, Profile::Business);
         assert!(h.contains("Instability detected on 1 of 2 sensor(s)<"));
         assert!(h.contains(">64<"));
         assert!(h.contains("dying out too slowly"));
@@ -540,7 +573,8 @@ mod tests {
         ];
         let c = cards(&s, &l, NOW);
         assert_eq!(c[0].source.id, "fs-sim-001");
-        assert!(render(&c, NOW, Lang::En).contains("on 1 of 2 sensor(s) (simulation)"));
+        assert!(render(&c, NOW, Lang::En, Profile::Business)
+            .contains("on 1 of 2 sensor(s) (simulation)"));
     }
 
     #[test]
@@ -551,12 +585,12 @@ mod tests {
         let l = [latest("fs-001", "risk", 10.0)];
         let c = cards(&s, &l, NOW);
         assert_eq!(c[0].source.id, "fs-shed");
-        let h = render(&c, NOW, Lang::Pt);
+        let h = render(&c, NOW, Lang::Pt, Profile::Business);
         assert!(h.contains(
             "Rede normal<div class=\"notice\">Sem dados de 1 sensor(es): Arrecadação.</div>"
         ));
         let all_silent = cards(&s[1..], &[], NOW);
-        assert!(!render(&all_silent, NOW, Lang::En).contains("notice\""));
+        assert!(!render(&all_silent, NOW, Lang::En, Profile::Business).contains("notice\""));
     }
 
     #[test]
@@ -567,7 +601,7 @@ mod tests {
         let l = [latest("fs-kitchen", "risk", 20.0)];
         let mut c = cards(&s, &l, NOW);
         c[0].last_alert = Some((NOW - 7_200_000_000, 72.4));
-        let h = render(&c, NOW, Lang::Pt);
+        let h = render(&c, NOW, Lang::Pt, Profile::Business);
         assert!(h.contains("lang=\"pt-PT\""));
         assert!(h.contains("Rede normal"));
         assert!(h.contains(">Cozinha &lt;1&gt;<"));
@@ -582,7 +616,7 @@ mod tests {
         let s = [source("fs-kitchen", "sensor", Some(NOW))];
         let l = [latest("fs-kitchen", "risk", 20.0)];
         let mut c = cards(&s, &l, NOW);
-        let h = render(&c, NOW, Lang::Pt);
+        let h = render(&c, NOW, Lang::Pt, Profile::Business);
         assert!(h.contains("Sem interrupções nos últimos 30 dias."));
         assert!(!h.contains("Tensão agora"));
         c[0].vrms = Some(198.4);
@@ -600,14 +634,29 @@ mod tests {
                 value: Some(196.0),
             },
         ];
-        let h = render(&c, NOW, Lang::Pt);
+        let h = render(&c, NOW, Lang::Pt, Profile::Business);
         assert!(h.contains("Tensão agora 198 V, fora dos limites (207–253 V)."));
         assert!(h.contains(
             "Última interrupção há 2 h, durante 3 min (corte de energia ou da ligação)."
         ));
         assert!(h.contains("Última tensão fora dos limites há 10 min (196 V, durante 40 s)."));
-        let h = render(&c, NOW, Lang::En);
+        let h = render(&c, NOW, Lang::En, Profile::Business);
         assert!(h.contains("Last interruption 2 h ago, for 3 min (power or connection cut)."));
+    }
+
+    #[test]
+    fn the_home_profile_hides_scores_and_technical_detail() {
+        let s = [source("fs-kitchen", "sensor", Some(NOW))];
+        let l = [latest("fs-kitchen", "risk", 20.0)];
+        let mut c = cards(&s, &l, NOW);
+        c[0].last_alert = Some((NOW - 10_800_000_000, 72.0));
+        let h = render(&c, NOW, Lang::Pt, Profile::Home);
+        assert!(h.contains("Último alerta há 3 h."));
+        assert!(!h.contains("pontuação"));
+        assert!(!h.contains("Pontuação"));
+        assert!(!h.contains("Detalhe técnico"));
+        assert!(!h.contains("<a href=\"/\">"));
+        assert!(render(&c, NOW, Lang::Pt, Profile::Business).contains("(pontuação 72)."));
     }
 
     #[test]
@@ -621,8 +670,8 @@ mod tests {
 
     #[test]
     fn empty_site_says_so() {
-        assert!(render(&[], NOW, Lang::En).contains("No sensors yet"));
-        assert!(render(&[], NOW, Lang::Pt).contains("Ainda sem sensores"));
+        assert!(render(&[], NOW, Lang::En, Profile::Business).contains("No sensors yet"));
+        assert!(render(&[], NOW, Lang::Pt, Profile::Business).contains("Ainda sem sensores"));
     }
 
     #[test]
