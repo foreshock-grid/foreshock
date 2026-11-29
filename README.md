@@ -32,6 +32,7 @@ It detects instability and buys time to react. It does not predict blackouts.
 - **Sees what 1 s data cannot.** Public frequency data, at one sample per second, cannot show oscillations above 0.5 Hz. The 0.63 Hz oscillation before the Iberian blackout of 28 April 2025 is invisible at that rate; per-cycle sampling shows it.
 - **Frequency and voltage.** The final collapse on 28 April was a voltage collapse, so the sensor measures both.
 - **About €30–40 per sensor.** ESP32, an enclosed CE-marked 230 V → 9 V AC plug-in adapter and a closed case, assembled without soldering; GPS optional.
+- **Runs on site, offline.** Broker, database, engine, API and dashboard (with an offline map) run on one small local computer; nothing depends on a cloud service.
 - **Explainable score.** Each alert says which mode's damping dropped or which regime change raised the score.
 
 ## Results
