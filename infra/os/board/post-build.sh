@@ -27,14 +27,14 @@ cp "$repo"/infra/db/*.sql "$t/usr/share/foreshock/db/"
 install -m 0644 "$site/retention.sql" "$t/usr/share/foreshock/retention.sql"
 mkdir -p "$t/etc/foreshock"
 sed 's|^FORESHOCK_DB=.*|FORESHOCK_DB=host=/run/postgresql user=foreshock dbname=foreshock|' "$site/foreshock.env" > "$t/etc/foreshock/foreshock.env"
-echo "PGHOST=/run/postgresql" >> "$t/etc/foreshock/foreshock.env"
+printf "PGHOST=/run/postgresql\nFORESHOCK_MQTT_PORT=1884\n" >> "$t/etc/foreshock/foreshock.env"
 
 mkdir -p "$t/mnt/foreshock-backup" "$t/var/lib/pgsql"
 grep -q "LABEL=FORESHOCK " "$t/etc/fstab" || echo "LABEL=FORESHOCK /mnt/foreshock-backup auto nofail,noauto,x-systemd.automount,x-systemd.device-timeout=5s,uid=foreshock,gid=foreshock,umask=077 0 0" >> "$t/etc/fstab"
 
 w=$t/etc/systemd/system/multi-user.target.wants
 mkdir -p "$w" "$t/etc/systemd/system/timers.target.wants"
-for u in foreshock-data.service postgresql.service mosquitto.service foreshock-setup.service foreshock-ingest.service foreshock-engine.service foreshock-api.service systemd-networkd.service systemd-resolved.service systemd-timesyncd.service; do
+for u in foreshock-data.service postgresql.service foreshock-sensors.service mosquitto.service foreshock-setup.service foreshock-ingest.service foreshock-engine.service foreshock-api.service systemd-networkd.service systemd-resolved.service systemd-timesyncd.service; do
   for d in "$t/usr/lib/systemd/system" "$t/etc/systemd/system"; do
     [ -f "$d/$u" ] && ln -sf "${d#"$t"}/$u" "$w/$u" && break
   done

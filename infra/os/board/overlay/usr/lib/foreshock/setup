@@ -11,3 +11,10 @@ done
 PGOPTIONS="-c role=foreshock" q -d foreshock -f /usr/share/foreshock/retention.sql
 echo "foreshock-setup: policies $(q -d foreshock -tAc "SELECT string_agg(DISTINCT proc_name, ',' ORDER BY proc_name) FROM timescaledb_information.jobs WHERE proc_name LIKE 'policy_%'")"
 echo "foreshock-setup: timescaledb $(q -d foreshock -tAc "SELECT extversion FROM pg_extension WHERE extname = 'timescaledb'")"
+if [ -f /run/foreshock/sensor-names ]; then
+  while read -r id name; do
+    printf '%s\n' "INSERT INTO sources (id, kind, rate_hz, name) VALUES (:'id', 'sensor', 50, :'name') ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name;" |
+      PGOPTIONS="-c role=foreshock" q -d foreshock -v id="$id" -v name="$name"
+  done < /run/foreshock/sensor-names
+  echo "foreshock-setup: sensor names $(wc -l < /run/foreshock/sensor-names)"
+fi

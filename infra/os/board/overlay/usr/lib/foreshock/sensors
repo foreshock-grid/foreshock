@@ -1,0 +1,56 @@
+#!/bin/sh
+set -eu
+
+boot=/run/foreshock-boot-sensors
+run=/run/foreshock
+conf=/etc/mosquitto/mosquitto.conf
+passwd=/etc/mosquitto/foreshock.passwd
+acl=/etc/mosquitto/foreshock.acl
+dev=$(sed -n 's/.*foreshock\.boot=\([^ ]*\).*/\1/p' /proc/cmdline)
+umask 077
+mkdir -p "$boot" "$run"
+: > "$run/sensor-list"
+if mount -o ro "${dev:-/dev/mmcblk0p1}" "$boot" 2>/dev/null; then
+  [ ! -f "$boot/foreshock-sensors.txt" ] || tr -d '\r' < "$boot/foreshock-sensors.txt" > "$run/sensor-list"
+  umount "$boot"
+fi
+
+n=0 i=0
+: > "$passwd.new"
+: > "$run/sensor-names"
+while read -r id code name; do
+  i=$(( i + 1 ))
+  case "$id" in '' | '#'*) continue ;; esac
+  if ! printf '%s\n' "$id" | grep -Eqx '[a-z0-9][a-z0-9-]{0,31}' || ! printf '%s\n' "$code" | grep -Eqx '[A-Za-z0-9]{6,32}'; then
+    echo "foreshock-sensors: skipped line $i: id must be 1 to 32 of a-z, 0-9 and -, code 6 to 32 letters or digits"
+    continue
+  fi
+  printf '%s:%s\n' "$id" "$code" >> "$passwd.new"
+  [ -z "$name" ] || [ ${#name} -gt 40 ] || printf '%s %s\n' "$id" "$name" >> "$run/sensor-names"
+  n=$(( n + 1 ))
+done < "$run/sensor-list"
+rm -f "$run/sensor-list"
+chmod 0644 "$run/sensor-names"
+
+{
+  printf 'max_queued_messages 0\nmax_queued_bytes 67108864\nper_listener_settings true\nlistener 1883\n'
+  if [ "$n" -gt 0 ]; then
+    printf 'allow_anonymous false\npassword_file %s\nacl_file %s\n' "$passwd" "$acl"
+  else
+    echo "allow_anonymous true"
+  fi
+  printf 'listener 1884 127.0.0.1\nallow_anonymous true\n'
+} > "$conf.new"
+
+if [ "$n" -gt 0 ]; then
+  mosquitto_passwd -U "$passwd.new"
+  printf 'pattern write foreshock/v1/%%u/cycles\npattern write foreshock/v1/%%u/status\n' > "$acl"
+  chown mosquitto:mosquitto "$passwd.new" "$acl"
+  mv "$passwd.new" "$passwd"
+  echo "foreshock-sensors: $n paired sensor(s), port 1883 accepts only them"
+else
+  rm -f "$passwd.new" "$passwd" "$acl"
+  echo "foreshock-sensors: no foreshock-sensors.txt, port 1883 accepts any sensor"
+fi
+chmod 0644 "$conf.new"
+mv "$conf.new" "$conf"

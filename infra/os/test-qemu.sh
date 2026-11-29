@@ -20,12 +20,16 @@ trap finish EXIT
 
 root=$images/rootfs.ext4
 size=$(( $(stat -L -c %s "$root") / 1048576 ))
-truncate -s $(( size + 1 + 512 ))M "$tmp/disk.img"
-printf 'start=2048, size=%dMiB, type=83\n' "$size" | sfdisk -q "$tmp/disk.img"
+mkdir -p "$tmp/boot"
+printf 'fs-qemu-001 qemupair42 Test bench\n' > "$tmp/boot/foreshock-sensors.txt"
+mke2fs -q -t ext4 -d "$tmp/boot" "$tmp/boot.img" 8M
+truncate -s $(( size + 1 + 8 + 512 ))M "$tmp/disk.img"
+printf 'start=2048, size=%dMiB, type=83\nsize=8MiB, type=83\n' "$size" | sfdisk -q "$tmp/disk.img"
 dd if="$root" of="$tmp/disk.img" bs=1M seek=1 conv=notrunc status=none
+dd if="$tmp/boot.img" of="$tmp/disk.img" bs=1M seek=$(( 1 + size )) conv=notrunc status=none
 
 qemu-system-aarch64 -M virt -cpu cortex-a53 -smp 2 -m 512 -nographic \
-  -kernel "$images/Image" -append "rootwait root=/dev/vda1 console=ttyAMA0" \
+  -kernel "$images/Image" -append "rootwait root=/dev/vda1 console=ttyAMA0 foreshock.boot=/dev/vda2" \
   -drive file="$tmp/disk.img",if=none,format=raw,id=hd0 -device virtio-blk-device,drive=hd0 \
   -netdev user,id=eth0,hostfwd=tcp:127.0.0.1:18080-:8080,hostfwd=tcp:127.0.0.1:11883-:1883 \
   -device virtio-net-device,netdev=eth0 </dev/null >"$log" 2>&1 &
@@ -49,8 +53,13 @@ grep -q 'foreshock-setup: policies .*policy_refresh_continuous_aggregate,policy_
 
 now=$(date +%s)
 for i in $(seq 660 -1 1); do echo "$(( now - i )),50.0"; done > "$tmp/hz.csv"
-"$sim" --csv "$tmp/hz.csv" --sensor fs-qemu-001 --mqtt-host 127.0.0.1 --mqtt-port 11883 --speed 0 >"$tmp/sim.log" 2>&1
-echo "ok: published 660 s of simulated data"
+grep -q 'foreshock-sensors: 1 paired sensor' "$log" && echo "ok: 1 paired sensor" || { echo "FAIL: no paired sensor line"; exit 1; }
+if "$sim" --csv "$tmp/hz.csv" --sensor fs-qemu-001 --mqtt-host 127.0.0.1 --mqtt-port 11883 --speed 0 >"$tmp/anon.log" 2>&1; then
+  echo "FAIL: the broker accepted a sensor without its pairing code"; exit 1
+fi
+grep -q NotAuthorized "$tmp/anon.log" && echo "ok: sensor without its code refused" || { echo "FAIL: unexpected error"; cat "$tmp/anon.log"; exit 1; }
+"$sim" --csv "$tmp/hz.csv" --sensor fs-qemu-001 --pairing-code qemupair42 --mqtt-host 127.0.0.1 --mqtt-port 11883 --speed 0 >"$tmp/sim.log" 2>&1
+echo "ok: published 660 s of simulated data with the pairing code"
 
 from=$(date -u -d "@$(( now - 900 ))" +%Y-%m-%dT%H:%M:%SZ)
 to=$(date -u -d "@$(( now + 900 ))" +%Y-%m-%dT%H:%M:%SZ)
@@ -58,4 +67,5 @@ scored() { curl -fsS "http://127.0.0.1:18080/api/scores?source=fs-qemu-001&from=
 wait_for "score from the engine" 600 scored
 averaged() { curl -fsS "http://127.0.0.1:18080/api/samples?source=fs-qemu-001&from=$from&to=$to&points=100" | grep -q '"hz":\[50'; }
 wait_for "1 s aggregate through the API" 60 averaged
+curl -fsS http://127.0.0.1:18080/status | grep -q 'Test bench' && echo "ok: sensor name on /status" || { echo "FAIL: no sensor name on /status"; exit 1; }
 echo "PASS"
