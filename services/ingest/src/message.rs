@@ -3,6 +3,7 @@ use std::fmt;
 
 pub const TOPIC_PREFIX: &str = "foreshock/v1/";
 pub const MAX_CYCLES: usize = 500;
+pub const MAX_AHEAD_US: i64 = 60_000_000;
 
 #[derive(Debug, PartialEq)]
 pub enum Topic<'a> {
@@ -19,6 +20,7 @@ pub enum Invalid {
     LengthMismatch,
     TimeNotIncreasing(usize),
     NotFinite(usize),
+    Ahead(i64),
     Position,
 }
 
@@ -32,6 +34,12 @@ impl fmt::Display for Invalid {
             Invalid::LengthMismatch => write!(f, "t_us, hz, vrms and q differ in length"),
             Invalid::TimeNotIncreasing(i) => write!(f, "t_us is not strictly increasing at {i}"),
             Invalid::NotFinite(i) => write!(f, "hz or vrms is not finite at {i}"),
+            Invalid::Ahead(us) => write!(
+                f,
+                "last t_us is {:.1} s ahead of this box's clock, more than {} s",
+                *us as f64 / 1e6,
+                MAX_AHEAD_US / 1_000_000
+            ),
             Invalid::Position => write!(f, "lat or lon out of range"),
         }
     }
@@ -96,6 +104,13 @@ impl Cycles {
             return Err(Invalid::NotFinite(i));
         }
         Ok(())
+    }
+
+    pub fn check_clock(&self, now_us: i64) -> Result<(), Invalid> {
+        match self.t_us.last() {
+            Some(&t) if t.saturating_sub(now_us) > MAX_AHEAD_US => Err(Invalid::Ahead(t - now_us)),
+            _ => Ok(()),
+        }
     }
 
     pub fn len(&self) -> usize {
@@ -237,6 +252,20 @@ mod tests {
             q: vec![0, 0],
         };
         assert_eq!(c.validate(), Err(Invalid::NotFinite(1)));
+    }
+
+    #[test]
+    fn batches_ahead_of_the_clock_are_rejected() {
+        let c = Cycles {
+            seq: 0,
+            t_us: vec![1_000_000, 61_000_000],
+            hz: vec![50.0; 2],
+            vrms: vec![230.0; 2],
+            q: vec![0; 2],
+        };
+        assert_eq!(c.check_clock(1_000_000), Ok(()));
+        assert_eq!(c.check_clock(0), Err(Invalid::Ahead(61_000_000)));
+        assert_eq!(c.check_clock(i64::MAX), Ok(()));
     }
 
     #[test]

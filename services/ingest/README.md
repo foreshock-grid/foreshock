@@ -28,7 +28,7 @@ The ingest service subscribes to every Foreshock sensor, checks each message aga
 
 - **No silent loss.** QoS 1 with a persistent session and manual acknowledgement: a message is acknowledged only after the database committed it, so a crash or restart gets it redelivered.
 - **Idempotent writes.** `(source, time)` is the key and inserts use `ON CONFLICT DO NOTHING`, so a redelivered batch is stored once.
-- **Strict input.** A batch with unknown fields, unequal arrays, non-increasing time or non-finite values is logged and dropped whole.
+- **Strict input.** A batch with unknown fields, unequal arrays, non-increasing time, time more than 60 s ahead of the box's clock or non-finite values is logged and dropped whole.
 - **Gap reporting.** The per-sensor `seq` counter shows lost batches, including across wrap-around.
 - **One round trip per batch.** All cycles of a batch go in one `unnest` insert inside one transaction.
 

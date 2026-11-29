@@ -39,7 +39,7 @@ One JSON object with parallel arrays, one entry per mains cycle, in time order. 
 
 Summary mode cuts the radio traffic while the grid is calm. The sensor then sends one entry per second, the mean of its cycles, stamped at the middle of the second with `q` bit `8`, in a batch every 5 s. When a cycle is 0.1 Hz or more from 50 Hz, or its RMS voltage is outside 207–253 V, it sends every cycle from 10 s before to 60 s after it; a new trigger in that time extends it. Means and cycles share the same arrays in time order. A 1 s mean cannot show an oscillation above 0.5 Hz, so a sensor meant to watch faster modes sends every cycle.
 
-The ingest service rejects a whole batch when the arrays differ in length, are empty or longer than 500, when `t_us` is not strictly increasing, or when a value is not a finite number.
+The ingest service rejects a whole batch when the arrays differ in length, are empty or longer than 500, when `t_us` is not strictly increasing, when its last `t_us` is more than 60 s ahead of the receiving box's clock (a sensor clock running ahead would otherwise hold back that sensor's scoring until real time caught up), or when a value is not a finite number.
 
 ### status
 
