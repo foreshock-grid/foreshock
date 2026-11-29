@@ -6,6 +6,8 @@ Large data files are never committed. Raw downloads go to `data/raw/` and derive
 |---------|--------|---------|---------|----|------------|
 | Energy-Charts frequency, 28 Apr 2025, 09:30–10:40 UTC, 1 s, DE-Freiburg | `https://api.energy-charts.info/frequency` via `tools/fetch-energy-charts` | CC BY 4.0 (Fraunhofer ISE) | 2026-11-28 | trick230 | `data/raw/energy-charts/` |
 | Energy-Charts frequency, 28 Apr 2025, 09:00–10:40 UTC, 1 s, DE-Freiburg | `https://api.energy-charts.info/frequency` via `tools/fetch-energy-charts` | CC BY 4.0 (Fraunhofer ISE) | 2026-11-28 | Markley807 | `data/raw/energy-charts/` |
+| Energy-Charts frequency, the 15th of each month Dec 2024 – Nov 2025, full days 00:00–24:00 UTC, 1 s, DE-Freiburg (normal reference days for the evaluation set) | `https://api.energy-charts.info/frequency` via `tools/fetch-energy-charts` | CC BY 4.0 (Fraunhofer ISE) | 2026-11-29 | trick230 | `data/raw/energy-charts/` |
+| Energy-Charts frequency, 21 Jun 2024, 08:00–11:00 UTC, 1 s, DE-Freiburg (South-East Europe incident, exploratory) | `https://api.energy-charts.info/frequency` via `tools/fetch-energy-charts` | CC BY 4.0 (Fraunhofer ISE) | 2026-11-29 | trick230 | `data/raw/energy-charts/` |
 | Gridradar, 28 Apr 2025 | email request, academic use | per agreement | | | `data/raw/gridradar/` |
 | KIT power grid frequency database (2017–2020, 1 s) | KIT | | | | `data/raw/kit/` |
 | NESO historic frequency (1 s) | NESO data portal | | | | `data/raw/neso/` |
