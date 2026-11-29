@@ -93,7 +93,11 @@ pub fn cards<'a>(sources: &'a [Source], latest: &'a [Latest], now_us: i64) -> Ve
             }
         })
         .collect::<Vec<_>>();
-    out.sort_by_key(|c| c.state != State::Alert);
+    out.sort_by_key(|c| match c.state {
+        State::Alert => 0,
+        State::Silent => 1,
+        _ => 2,
+    });
     out
 }
 
@@ -229,6 +233,7 @@ h1{font-size:22px;margin:0 0 12px}\
 .tag{border:1px solid #8b949e;border-radius:6px;padding:0 6px;margin-left:6px}\
 .Normal{border-color:#3fb950}.Alert{border-color:#f85149}\
 .banner.Normal{background:#12361f}.banner.Alert{background:#4a1714}.banner.Silent,.banner.Waiting{background:#161b22}\
+.notice{font-size:15px;font-weight:400;margin-top:6px;color:#f0c674}\
 a{color:#58a6ff}";
 
 pub fn render(cards: &[Card], now_us: i64, lang: Lang) -> String {
@@ -281,6 +286,21 @@ pub fn render(cards: &[Card], now_us: i64, lang: Lang) -> String {
             if pt { "Rede normal" } else { "Grid normal" }.to_owned(),
         )
     };
+    let notice = if silent > 0 && silent < cards.len() {
+        let names: Vec<&str> = cards
+            .iter()
+            .filter(|c| c.state == State::Silent)
+            .map(|c| c.source.name.as_deref().unwrap_or(&c.source.id))
+            .collect();
+        let text = if pt {
+            format!("Sem dados de {silent} sensor(es): {}.", names.join(", "))
+        } else {
+            format!("No data from {silent} sensor(s): {}.", names.join(", "))
+        };
+        format!("<div class=\"notice\">{}</div>", escape(&text))
+    } else {
+        String::new()
+    };
     let mut h = String::with_capacity(4096);
     let _ = write!(
         h,
@@ -288,7 +308,7 @@ pub fn render(cards: &[Card], now_us: i64, lang: Lang) -> String {
 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
 <meta http-equiv=\"refresh\" content=\"{REFRESH_S}\"><title>Foreshock: {}</title>\
 <style>{STYLE}</style></head><body><main><h1>Foreshock</h1>\
-<div class=\"banner {class}\">{}</div>",
+<div class=\"banner {class}\">{}{notice}</div>",
         if pt { "pt-PT" } else { "en" },
         escape(&headline),
         escape(&headline)
@@ -479,8 +499,8 @@ mod tests {
             states,
             [
                 &State::Alert,
-                &State::Normal,
                 &State::Silent,
+                &State::Normal,
                 &State::Waiting
             ]
         );
@@ -521,6 +541,22 @@ mod tests {
         let c = cards(&s, &l, NOW);
         assert_eq!(c[0].source.id, "fs-sim-001");
         assert!(render(&c, NOW, Lang::En).contains("on 1 of 2 sensor(s) (simulation)"));
+    }
+
+    #[test]
+    fn a_silent_sensor_is_named_under_a_normal_banner() {
+        let mut shed = source("fs-shed", "sensor", Some(NOW - 600_000_000));
+        shed.name = Some("Arrecadação".into());
+        let s = [source("fs-001", "sensor", Some(NOW)), shed];
+        let l = [latest("fs-001", "risk", 10.0)];
+        let c = cards(&s, &l, NOW);
+        assert_eq!(c[0].source.id, "fs-shed");
+        let h = render(&c, NOW, Lang::Pt);
+        assert!(h.contains(
+            "Rede normal<div class=\"notice\">Sem dados de 1 sensor(es): Arrecadação.</div>"
+        ));
+        let all_silent = cards(&s[1..], &[], NOW);
+        assert!(!render(&all_silent, NOW, Lang::En).contains("notice\""));
     }
 
     #[test]
