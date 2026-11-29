@@ -2,9 +2,12 @@ import type { Latest, Score, Source } from "./api";
 import { utc } from "./chart";
 
 export function topScore(latest: Latest[], source: string): Latest | null {
-  return latest
-    .filter((l) => l.source === source)
-    .reduce<Latest | null>((a, l) => (a && a.score >= l.score ? a : l), null);
+  const own = latest.filter((l) => l.source === source);
+  const confirmed = own.filter((l) => l.model.endsWith("-confirmed"));
+  return (confirmed.length > 0 ? confirmed : own).reduce<Latest | null>(
+    (a, l) => (a && a.score >= l.score ? a : l),
+    null,
+  );
 }
 
 export function SourceTable(p: {
