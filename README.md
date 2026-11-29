@@ -37,11 +37,14 @@ It detects instability and buys time to react. It does not predict blackouts.
 
 ## Results
 
-Not measured yet. The three numbers we will report here, each with its data source:
+First measurements of the `risk` model with the alert threshold at 60, on public 1-second frequency data for Freiburg (Energy-Charts, 600 s windows):
 
-1. Minutes of warning before 11:33 on 28 April 2025.
-2. False alarms per month on normal grid data.
-3. Known events detected.
+| Measure | Result |
+| --- | --- |
+| Warning before the collapse at 10:33 UTC on 28 April 2025 | first alert 10:22 UTC, 11 minutes earlier (peak 70.5) |
+| False alarms on normal grid data, May 2022 – Nov 2025 | 0.12 a month without days with reported oscillations (5 in 29,499 h); 0.38 with all days |
+
+One real collapse is not a validated detection rate: these numbers will change as more labelled events are added.
 
 ## Installation
 
@@ -64,6 +67,8 @@ Or run the whole demo with one command: database, 28 April 2025 data, engine sco
 ```bash
 infra/demo.sh
 ```
+
+To run it permanently at a site, without Docker, as system services on one Debian or Ubuntu computer: [site box](infra/README.md#site-box).
 
 ## How it works
 
