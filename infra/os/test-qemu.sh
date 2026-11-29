@@ -45,6 +45,7 @@ wait_for() {
 wait_for "dashboard" 1200 curl -fsS -o /dev/null http://127.0.0.1:18080/
 grep -q 'foreshock-data: ' "$log" && echo "ok: data partition" || { echo "FAIL: no data partition line"; exit 1; }
 grep -q 'foreshock-setup: timescaledb [0-9]' "$log" && echo "ok: $(grep -o 'foreshock-setup: timescaledb [0-9.]*' "$log" | head -n 1)" || { echo "FAIL: no timescaledb"; exit 1; }
+grep -q 'foreshock-setup: policies .*policy_refresh_continuous_aggregate,policy_retention' "$log" && echo "ok: $(grep -o 'foreshock-setup: policies [a-z_,]*' "$log" | head -n 1)" || { echo "FAIL: no retention or 1 s aggregate"; exit 1; }
 
 now=$(date +%s)
 for i in $(seq 660 -1 1); do echo "$(( now - i )),50.0"; done > "$tmp/hz.csv"
@@ -55,4 +56,6 @@ from=$(date -u -d "@$(( now - 900 ))" +%Y-%m-%dT%H:%M:%SZ)
 to=$(date -u -d "@$(( now + 900 ))" +%Y-%m-%dT%H:%M:%SZ)
 scored() { curl -fsS "http://127.0.0.1:18080/api/scores?source=fs-qemu-001&from=$from&to=$to" | grep -q '"score"'; }
 wait_for "score from the engine" 600 scored
+averaged() { curl -fsS "http://127.0.0.1:18080/api/samples?source=fs-qemu-001&from=$from&to=$to&points=100" | grep -q '"hz":\[50'; }
+wait_for "1 s aggregate through the API" 60 averaged
 echo "PASS"

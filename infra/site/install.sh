@@ -41,6 +41,7 @@ as_postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'foreshock'" | grep 
 for f in "$repo"/infra/db/*.sql; do
   runuser -u foreshock -- psql -v ON_ERROR_STOP=1 -q -d foreshock -f "$f"
 done
+runuser -u foreshock -- psql -X -v ON_ERROR_STOP=1 -q -d foreshock -f "$here/retention.sql"
 
 install -m 0755 "$bin_dir"/foreshock-ingest "$bin_dir"/foreshock-engine "$bin_dir"/foreshock-api /usr/local/bin/
 install -D -m 0755 "$here/backup.sh" /usr/local/lib/foreshock/backup

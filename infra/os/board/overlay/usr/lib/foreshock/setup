@@ -8,4 +8,6 @@ q -d foreshock -c "CREATE EXTENSION IF NOT EXISTS timescaledb"
 for f in /usr/share/foreshock/db/*.sql; do
   PGOPTIONS="-c role=foreshock" q -d foreshock -f "$f"
 done
+PGOPTIONS="-c role=foreshock" q -d foreshock -f /usr/share/foreshock/retention.sql
+echo "foreshock-setup: policies $(q -d foreshock -tAc "SELECT string_agg(DISTINCT proc_name, ',' ORDER BY proc_name) FROM timescaledb_information.jobs WHERE proc_name LIKE 'policy_%'")"
 echo "foreshock-setup: timescaledb $(q -d foreshock -tAc "SELECT extversion FROM pg_extension WHERE extname = 'timescaledb'")"

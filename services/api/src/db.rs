@@ -20,6 +20,17 @@ const SAMPLES: &str =
      AND time <= 'epoch'::timestamptz + $3 * interval '1 microsecond' \
      GROUP BY b ORDER BY b";
 
+const SAMPLES_1S: &str =
+    "SELECT (floor((extract(epoch FROM time) * 1000000)::float8 / $4) * $4)::bigint AS b, \
+     sum(hz * n_hz) / nullif(sum(n_hz), 0), sum(vrms * n_vrms) / nullif(sum(n_vrms), 0) \
+     FROM samples_1s \
+     WHERE source = $1 \
+     AND time >= 'epoch'::timestamptz + $2 * interval '1 microsecond' \
+     AND time <= 'epoch'::timestamptz + $3 * interval '1 microsecond' \
+     GROUP BY b ORDER BY b";
+
+const HAS_1S: &str = "SELECT to_regclass('samples_1s') IS NOT NULL";
+
 const SCORES: &str =
     "SELECT (extract(epoch FROM time) * 1000000)::bigint, model, window_s, score, reason, modes \
      FROM scores \
@@ -170,11 +181,15 @@ impl Db {
         to_us: i64,
         bucket_us: i64,
     ) -> Result<Series> {
-        let rows = self
-            .client()
-            .await?
+        let client = self.client().await?;
+        let query = if bucket_us % 1_000_000 == 0 && client.query_one(HAS_1S, &[]).await?.get(0) {
+            SAMPLES_1S
+        } else {
+            SAMPLES
+        };
+        let rows = client
             .query(
-                SAMPLES,
+                query,
                 &[
                     &source,
                     &(from_us as f64),

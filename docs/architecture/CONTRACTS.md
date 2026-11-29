@@ -51,7 +51,7 @@ Sent on every connection. `lat` and `lon` come from the GPS fix and may be omitt
 
 ## 2. Storage (ingest, data loaders → engine, dashboard), v1
 
-PostgreSQL with TimescaleDB; the schema is [`infra/db/001_schema.sql`](../../infra/db/001_schema.sql), applied when the database is created. [`infra/db/002_compression.sql`](../../infra/db/002_compression.sql) compresses `samples` chunks older than 7 days (segmented by source, ordered by time; about 17× smaller on one day of simulated 50 Hz data); writes into compressed chunks still work, more slowly. Without TimescaleDB the same schema works on plain PostgreSQL with ordinary tables.
+PostgreSQL with TimescaleDB; the schema is [`infra/db/001_schema.sql`](../../infra/db/001_schema.sql), applied when the database is created. [`infra/db/002_compression.sql`](../../infra/db/002_compression.sql) compresses `samples` chunks older than 7 days (segmented by source, ordered by time; about 17× smaller on one day of simulated 50 Hz data); writes into compressed chunks still work, more slowly. Without TimescaleDB the same schema works on plain PostgreSQL with ordinary tables. A site box also applies [`infra/site/retention.sql`](../../infra/site/retention.sql): the continuous aggregate `samples_1s` (`time` at the start of each second, `source`, mean `hz` and `vrms`, and `n_hz`, `n_vrms` counts), refreshed every 5 minutes and read live for the newest data; raw `samples` chunks older than 30 days are dropped, so the engine can only rescore the last 30 days.
 
 | Table | One row per | Written by | Read by |
 |-------|-------------|------------|---------|

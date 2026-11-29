@@ -24,6 +24,7 @@ for u in foreshock-ingest.service foreshock-engine.service foreshock-api.service
 done
 mkdir -p "$t/usr/share/foreshock/db"
 cp "$repo"/infra/db/*.sql "$t/usr/share/foreshock/db/"
+install -m 0644 "$site/retention.sql" "$t/usr/share/foreshock/retention.sql"
 mkdir -p "$t/etc/foreshock"
 sed 's|^FORESHOCK_DB=.*|FORESHOCK_DB=host=/run/postgresql user=foreshock dbname=foreshock|' "$site/foreshock.env" > "$t/etc/foreshock/foreshock.env"
 echo "PGHOST=/run/postgresql" >> "$t/etc/foreshock/foreshock.env"
