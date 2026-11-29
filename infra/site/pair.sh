@@ -63,6 +63,8 @@ chown mosquitto:mosquitto "$acl" "$passwd"
 chmod 0600 "$acl" "$passwd"
 
 cat > "$conf" <<EOF
+max_queued_messages 0
+max_queued_bytes 67108864
 per_listener_settings true
 listener 1883
 allow_anonymous false

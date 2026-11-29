@@ -97,7 +97,7 @@ cargo run --release -p sensor-sim -- --csv data/raw/energy-charts/freq_DE-Freibu
 | `--pairing-code` | | code from `foreshock-pair`, sent as the password with the sensor id as user |
 | `--dry-run` | | print the first two batches instead of publishing |
 
-Speeds far above 100 can overflow the broker queue of the ingest client; the tool reports how many messages the broker acknowledged.
+The broker configurations in `infra/` queue up to 64 MB for the ingest client (about 28 000 one-second batches of 2.4 kB), so even `--speed 0` stores every cycle: the 6000-batch replay above stored all 299 947 cycles, against 53 283 with Mosquitto's default limit of 1000 queued messages. The tool reports how many messages the broker acknowledged.
 
 ## How it works
 
