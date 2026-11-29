@@ -15,6 +15,13 @@ const LAST_ALERT: &str = "SELECT (extract(epoch FROM time) * 1000000)::bigint, s
      WHERE source = $1 AND model = ANY($2) AND score >= 60 AND time > now() - interval '30 days' \
      ORDER BY time DESC LIMIT 1";
 
+const LAST_ACK: &str = "SELECT name, (extract(epoch FROM time) * 1000000)::bigint FROM acks \
+     WHERE source = $1 AND time > COALESCE((SELECT max(time) FROM scores \
+     WHERE source = $1 AND model = ANY($2) AND score < 60 AND time > now() - interval '30 days'), '-infinity') \
+     ORDER BY time DESC LIMIT 1";
+
+const ADD_ACK: &str = "INSERT INTO acks (source, name) SELECT id, $2 FROM sources WHERE id = $1";
+
 const LAST_POWER: &str = "SELECT DISTINCT ON (kind) kind, \
      (extract(epoch FROM starts) * 1000000)::bigint, (extract(epoch FROM ends) * 1000000)::bigint, value \
      FROM power_events WHERE source = $1 AND ends > now() - interval '30 days' \
@@ -287,6 +294,24 @@ impl Db {
             .query_opt(LAST_ALERT, &[&source, &models])
             .await?;
         Ok(row.map(|r| (r.get(0), r.get(1))))
+    }
+
+    pub async fn last_ack(&self, source: &str, models: &[String]) -> Result<Option<(String, i64)>> {
+        let row = self
+            .client()
+            .await?
+            .query_opt(LAST_ACK, &[&source, &models])
+            .await?;
+        Ok(row.map(|r| (r.get(0), r.get(1))))
+    }
+
+    pub async fn add_ack(&self, source: &str, name: &str) -> Result<bool> {
+        Ok(self
+            .client()
+            .await?
+            .execute(ADD_ACK, &[&source, &name])
+            .await?
+            == 1)
     }
 
     pub async fn power(&self, source: &str) -> Result<(Option<f32>, Vec<Power>)> {

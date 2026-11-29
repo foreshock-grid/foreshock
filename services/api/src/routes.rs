@@ -2,9 +2,9 @@ use crate::db::{bucket_us, Db, Event, Latest, Score, Series, Source};
 use crate::status;
 use axum::extract::{Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
-use axum::response::{Html, IntoResponse, Response};
+use axum::response::{Html, IntoResponse, Redirect, Response};
 use axum::routing::get;
-use axum::Extension;
+use axum::{Extension, Form};
 use axum::{Json, Router};
 use serde::Deserialize;
 use std::sync::Arc;
@@ -12,6 +12,7 @@ use std::sync::Arc;
 pub enum ApiError {
     BadRequest(String),
     NotFound(String),
+    Forbidden(String),
     Internal(anyhow::Error),
 }
 
@@ -20,6 +21,7 @@ impl IntoResponse for ApiError {
         match self {
             ApiError::BadRequest(m) => (StatusCode::BAD_REQUEST, m).into_response(),
             ApiError::NotFound(m) => (StatusCode::NOT_FOUND, m).into_response(),
+            ApiError::Forbidden(m) => (StatusCode::FORBIDDEN, m).into_response(),
             ApiError::Internal(e) => {
                 eprintln!("api: {e:#}");
                 (StatusCode::INTERNAL_SERVER_ERROR, "database error").into_response()
@@ -117,6 +119,14 @@ async fn status(
             c.last_alert = db.last_alert(&c.source.id, &models).await?;
         }
         (c.vrms, c.power) = db.power(&c.source.id).await?;
+        if profile == status::Profile::Business && c.state == status::State::Alert {
+            let alerting: Vec<String> = status::considered(&latest, &c.source.id)
+                .iter()
+                .filter(|l| l.score.score >= status::ALERT_AT)
+                .map(|l| l.score.model.clone())
+                .collect();
+            c.ack = db.last_ack(&c.source.id, &alerting).await?;
+        }
     }
     let lang = status::Lang::pick(
         q.lang.as_deref(),
@@ -127,6 +137,76 @@ async fn status(
     Ok(Html(status::render(&cards, now_us, lang, profile)))
 }
 
+#[derive(Deserialize)]
+pub struct AckForm {
+    source: String,
+    name: String,
+    lang: Option<String>,
+}
+
+async fn ack(
+    State(db): State<Arc<Db>>,
+    Extension(profile): Extension<status::Profile>,
+    headers: HeaderMap,
+    Form(f): Form<AckForm>,
+) -> std::result::Result<Response, ApiError> {
+    if profile != status::Profile::Business {
+        return Err(ApiError::NotFound(
+            "acknowledgement is off in the home profile".into(),
+        ));
+    }
+    let site = headers.get("sec-fetch-site").and_then(|v| v.to_str().ok());
+    if site == Some("cross-site") {
+        return Err(ApiError::Forbidden("cross-site request".into()));
+    }
+    let name = f.name.trim();
+    if name.is_empty() || name.chars().count() > 40 {
+        return Err(ApiError::BadRequest(
+            "name must be 1 to 40 characters".into(),
+        ));
+    }
+    if !db.add_ack(&f.source, name).await? {
+        return Err(ApiError::NotFound(format!("unknown source {}", f.source)));
+    }
+    let to = match f.lang.as_deref() {
+        Some("pt") => "/status?lang=pt",
+        Some("en") => "/status?lang=en",
+        _ => "/status",
+    };
+    Ok(Redirect::to(to).into_response())
+}
+
+#[derive(Deserialize)]
+pub struct AckQuery {
+    source: String,
+    lang: Option<String>,
+}
+
+async fn ack_form(
+    State(db): State<Arc<Db>>,
+    Extension(profile): Extension<status::Profile>,
+    Query(q): Query<AckQuery>,
+    headers: HeaderMap,
+) -> std::result::Result<Html<String>, ApiError> {
+    if profile != status::Profile::Business {
+        return Err(ApiError::NotFound(
+            "acknowledgement is off in the home profile".into(),
+        ));
+    }
+    let sources = db.sources().await?;
+    let source = sources
+        .iter()
+        .find(|s| s.id == q.source)
+        .ok_or_else(|| ApiError::NotFound(format!("unknown source {}", q.source)))?;
+    let lang = status::Lang::pick(
+        q.lang.as_deref(),
+        headers
+            .get(header::ACCEPT_LANGUAGE)
+            .and_then(|v| v.to_str().ok()),
+    );
+    Ok(Html(status::ack_page(source, lang)))
+}
+
 pub fn api(db: Arc<Db>, profile: status::Profile) -> Router {
     Router::new()
         .route("/api/sources", get(sources))
@@ -135,6 +215,7 @@ pub fn api(db: Arc<Db>, profile: status::Profile) -> Router {
         .route("/api/latest", get(latest))
         .route("/api/events", get(events))
         .route("/status", get(status))
+        .route("/status/ack", get(ack_form).post(ack))
         .layer(Extension(profile))
         .with_state(db)
 }

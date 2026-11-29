@@ -60,6 +60,7 @@ pub struct Card<'a> {
     pub last_alert: Option<(i64, f32)>,
     pub vrms: Option<f32>,
     pub power: Vec<Power>,
+    pub ack: Option<(String, i64)>,
 }
 
 pub fn considered<'a>(latest: &'a [Latest], source: &str) -> Vec<&'a Latest> {
@@ -107,6 +108,7 @@ pub fn cards<'a>(sources: &'a [Source], latest: &'a [Latest], now_us: i64) -> Ve
                 last_alert: None,
                 vrms: None,
                 power: Vec::new(),
+                ack: None,
             }
         })
         .collect::<Vec<_>>();
@@ -251,7 +253,9 @@ h1{font-size:22px;margin:0 0 12px}\
 .Normal{border-color:#3fb950}.Alert{border-color:#f85149}\
 .banner.Normal{background:#12361f}.banner.Alert{background:#4a1714}.banner.Silent,.banner.Waiting{background:#161b22}\
 .notice{font-size:15px;font-weight:400;margin-top:6px;color:#f0c674}\
-a{color:#58a6ff}";
+a{color:#58a6ff}\
+input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #30363d;margin-top:8px;width:100%;box-sizing:border-box}\
+input{background:#0d1117;color:#e6edf3}button{background:#238636;color:#fff;border:0}";
 
 pub fn render(cards: &[Card], now_us: i64, lang: Lang, profile: Profile) -> String {
     let pt = lang == Lang::Pt;
@@ -426,11 +430,32 @@ pub fn render(cards: &[Card], now_us: i64, lang: Lang, profile: Profile) -> Stri
                 )
             })
             .unwrap_or_default();
+        let ack = match (&c.state, &c.ack, business) {
+            (State::Alert, Some((who, t)), true) => format!(
+                "<div class=\"foot\">{}</div>",
+                escape(&if pt {
+                    format!("Confirmado por {who} {}.", ago(lang, now_us, *t))
+                } else {
+                    format!("Acknowledged by {who} {}.", ago(lang, now_us, *t))
+                })
+            ),
+            (State::Alert, None, true) => format!(
+                "<div class=\"foot\"><a href=\"/status/ack?source={}&amp;lang={}\">{}</a></div>",
+                escape(&c.source.id),
+                if pt { "pt" } else { "en" },
+                if pt {
+                    "Confirmar que já vi"
+                } else {
+                    "Acknowledge"
+                }
+            ),
+            _ => String::new(),
+        };
         let _ = write!(
             h,
             "<div class=\"card {state}\"><div class=\"top\"><span><span class=\"name\">{}</span>{tag}<br>\
 <span class=\"foot\">{label}{updated}</span></span><span class=\"score\">{score}</span></div>\
-<div class=\"why\">{}</div><div class=\"foot\">{}</div>{power}{detail}</div>",
+<div class=\"why\">{}</div><div class=\"foot\">{}</div>{ack}{power}{detail}</div>",
             escape(c.source.name.as_deref().unwrap_or(&c.source.id)),
             escape(&why),
             escape(&last)
@@ -460,6 +485,34 @@ Refreshes every {REFRESH_S} s. <a href=\"/\">Detailed dashboard</a></p></main></
         )
     };
     h
+}
+
+pub fn ack_page(source: &Source, lang: Lang) -> String {
+    let pt = lang == Lang::Pt;
+    let shown = escape(source.name.as_deref().unwrap_or(&source.id));
+    format!(
+        "<!doctype html><html lang=\"{}\"><head><meta charset=\"utf-8\">\
+<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
+<title>Foreshock</title><style>{STYLE}</style></head><body><main><h1>Foreshock</h1>\
+<form class=\"card Alert\" method=\"post\" action=\"/status/ack\">\
+<div class=\"name\">{}</div><div class=\"why\">{}</div>\
+<input type=\"hidden\" name=\"source\" value=\"{}\"><input type=\"hidden\" name=\"lang\" value=\"{}\">\
+<input name=\"name\" maxlength=\"40\" required autocomplete=\"name\" placeholder=\"{}\">\
+<button>{}</button></form><p class=\"foot\"><a href=\"/status?lang={}\">{}</a></p></main></body></html>",
+        if pt { "pt-PT" } else { "en" },
+        shown,
+        if pt {
+            "Registe quem viu este alerta. O nome fica no cartão até ao próximo alerta."
+        } else {
+            "Record who has seen this alert. The name stays on the card until the next alert."
+        },
+        escape(&source.id),
+        if pt { "pt" } else { "en" },
+        if pt { "O seu nome" } else { "Your name" },
+        if pt { "Confirmar" } else { "Acknowledge" },
+        if pt { "pt" } else { "en" },
+        if pt { "Voltar" } else { "Back" }
+    )
 }
 
 #[cfg(test)]
@@ -657,6 +710,25 @@ mod tests {
         assert!(!h.contains("Detalhe técnico"));
         assert!(!h.contains("<a href=\"/\">"));
         assert!(render(&c, NOW, Lang::Pt, Profile::Business).contains("(pontuação 72)."));
+    }
+
+    #[test]
+    fn an_alert_can_be_acknowledged_in_the_business_profile() {
+        let s = [source("fs-kitchen", "sensor", Some(NOW))];
+        let l = [latest("fs-kitchen", "risk", 80.0)];
+        let mut c = cards(&s, &l, NOW);
+        let h = render(&c, NOW, Lang::Pt, Profile::Business);
+        assert!(h.contains(
+            "<a href=\"/status/ack?source=fs-kitchen&amp;lang=pt\">Confirmar que já vi</a>"
+        ));
+        assert!(!render(&c, NOW, Lang::Pt, Profile::Home).contains("/status/ack"));
+        c[0].ack = Some(("Ana <b>".into(), NOW - 300_000_000));
+        let h = render(&c, NOW, Lang::Pt, Profile::Business);
+        assert!(h.contains("Confirmado por Ana &lt;b&gt; há 5 min."));
+        assert!(!h.contains("/status/ack"));
+        let page = ack_page(&s[0], Lang::En);
+        assert!(page.contains("name=\"source\" value=\"fs-kitchen\""));
+        assert!(!page.contains("http-equiv"));
     }
 
     #[test]

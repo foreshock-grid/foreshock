@@ -60,6 +60,7 @@ PostgreSQL with TimescaleDB; the schema is [`infra/db/001_schema.sql`](../../inf
 | `scores` | engine result for one source, model and window | engine | dashboard |
 | `events` | labelled period for evaluation | data (KuroTori21) | engine evaluation |
 | `power_events` | interruption or voltage excursion seen at a sensor ([`004_power.sql`](../../infra/db/004_power.sql)) | ingest | status page |
+| `acks` | who acknowledged an alert on the status page, and when ([`005_acks.sql`](../../infra/db/005_acks.sql)) | api | status page |
 
 - A source id is the sensor id (`fs-001`) or `<dataset>:<site>` for public data (`energy-charts:DE-Freiburg`). `kind` says which; `simulation` marks simulated data, which is always labelled as such.
 - `samples` holds every rate: 50 Hz sensor cycles and 1 s public data. `rate_hz` in `sources` says which. A missing value in a dataset is a row with `hz` NULL.

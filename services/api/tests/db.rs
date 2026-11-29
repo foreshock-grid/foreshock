@@ -72,3 +72,36 @@ async fn reads_buckets_scores_and_sources() {
         .await
         .unwrap();
 }
+
+#[tokio::test]
+#[ignore = "needs a database with infra/db/*.sql: set FORESHOCK_TEST_DB"]
+async fn an_acknowledgement_counts_only_for_the_current_alert() {
+    let url = std::env::var("FORESHOCK_TEST_DB").expect("FORESHOCK_TEST_DB");
+    let (setup, conn) = tokio_postgres::connect(&url, NoTls).await.unwrap();
+    tokio::spawn(conn);
+    let clean = "DELETE FROM acks WHERE source = 'test:ack'; \
+         DELETE FROM scores WHERE source = 'test:ack'; \
+         DELETE FROM sources WHERE id = 'test:ack'";
+    setup
+        .batch_execute(&format!(
+            "{clean}; \
+             INSERT INTO sources (id, kind, rate_hz) VALUES ('test:ack', 'simulation', 50); \
+             INSERT INTO scores (time, source, model, window_s, score, reason) VALUES \
+             (now() - interval '3 min', 'test:ack', 'm', 600, 70, 'a'), \
+             (now() - interval '2 min', 'test:ack', 'm', 600, 30, 'b'), \
+             (now() - interval '1 min', 'test:ack', 'm', 600, 80, 'c'); \
+             INSERT INTO acks (source, time, name) VALUES ('test:ack', now() - interval '150 s', 'Old')"
+        ))
+        .await
+        .unwrap();
+
+    let db = Db::connect(&url).await.unwrap();
+    let models = vec!["m".to_owned()];
+    assert_eq!(db.last_ack("test:ack", &models).await.unwrap(), None);
+    assert!(db.add_ack("test:ack", "Ana").await.unwrap());
+    assert!(!db.add_ack("test:none", "Ana").await.unwrap());
+    let (who, _) = db.last_ack("test:ack", &models).await.unwrap().unwrap();
+    assert_eq!(who, "Ana");
+
+    setup.batch_execute(clean).await.unwrap();
+}
