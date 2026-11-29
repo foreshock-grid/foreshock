@@ -6,7 +6,7 @@ Owner: trick230.
 
 ## 1. Sensor message (firmware → ingest), v1
 
-MQTT, broker from `infra/`. The sensor id is part of the topic, so it is never repeated in the payload.
+MQTT, broker from `infra/`. The sensor id is part of the topic, so it is never repeated in the payload. On a site box with paired sensors the sensor connects with its id as MQTT user and its pairing code as password, and may publish only to its own two topics.
 
 | Topic | QoS | Retained | Payload |
 |-------|-----|----------|---------|

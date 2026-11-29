@@ -49,7 +49,8 @@ mkdir -p /mnt/foreshock-backup
 grep -q "LABEL=FORESHOCK " /etc/fstab || echo "LABEL=FORESHOCK /mnt/foreshock-backup auto nofail,x-systemd.device-timeout=5s,uid=foreshock,gid=foreshock,umask=077 0 0" >> /etc/fstab
 mkdir -p /usr/local/share/foreshock/dashboard
 cp -R "$dashboard_dir"/. /usr/local/share/foreshock/dashboard/
-install -D -m 0644 "$here/mosquitto.conf" /etc/mosquitto/conf.d/foreshock.conf
+grep -qs "^password_file" /etc/mosquitto/conf.d/foreshock.conf || install -D -m 0644 "$here/mosquitto.conf" /etc/mosquitto/conf.d/foreshock.conf
+install -m 0755 "$here/pair.sh" /usr/local/sbin/foreshock-pair
 [ -f /etc/foreshock/foreshock.env ] || install -D -m 0644 "$here/foreshock.env" /etc/foreshock/foreshock.env
 for v in FORESHOCK_ENGINE_MODEL FORESHOCK_ENGINE_STEP_S FORESHOCK_PROFILE; do
   grep -q "^$v=" /etc/foreshock/foreshock.env || grep "^$v=" "$here/foreshock.env" >> /etc/foreshock/foreshock.env

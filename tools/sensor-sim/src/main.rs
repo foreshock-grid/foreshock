@@ -1,4 +1,4 @@
-use anyhow::{bail, Context, Result};
+use anyhow::{anyhow, bail, Context, Result};
 use clap::Parser;
 use rumqttc::{AsyncClient, Event, MqttOptions, Packet, QoS};
 use sensor_sim::{batches, cycles, per_second, summary, Injected, Ramp, Series, Settings};
@@ -64,6 +64,11 @@ struct Args {
     summary: bool,
     #[arg(long, default_value_t = 1, help = "seconds of data per batch, 1 to 5")]
     batch_s: i64,
+    #[arg(
+        long,
+        help = "pairing code from foreshock-pair; sent as the password with the sensor id as user"
+    )]
+    pairing_code: Option<String>,
     #[arg(long, help = "print the first batches as JSON instead of publishing")]
     dry_run: bool,
 }
@@ -140,6 +145,9 @@ async fn main() -> Result<()> {
         a.mqtt_port,
     );
     opts.set_keep_alive(Duration::from_secs(15));
+    if let Some(code) = &a.pairing_code {
+        opts.set_credentials(a.sensor.clone(), code.clone());
+    }
     opts.set_max_packet_size(1 << 20, 1 << 20);
     let (client, mut events) = AsyncClient::new(opts, 256);
     let acked = Arc::new(AtomicUsize::new(0));
@@ -179,14 +187,20 @@ async fn main() -> Result<()> {
                 tokio::time::sleep(wait).await;
             }
         }
-        client
+        let sent = client
             .publish(
                 format!("{topic}/cycles"),
                 QoS::AtLeastOnce,
                 false,
                 serde_json::to_vec(b)?,
             )
-            .await?;
+            .await;
+        if sent.is_err() {
+            return Err(match poller.await? {
+                Err(e) => anyhow!("broker: {e}"),
+                Ok(()) => anyhow!("broker closed the connection"),
+            });
+        }
         if i % 600 == 0 {
             eprintln!("sensor-sim: batch {i}/{}", all.len());
         }

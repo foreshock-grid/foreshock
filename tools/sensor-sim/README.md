@@ -94,6 +94,7 @@ cargo run --release -p sensor-sim -- --csv data/raw/energy-charts/freq_DE-Freibu
 | `--per-second` | | publish one averaged value per second, like a 1 s public meter |
 | `--summary` | | contract summary mode: 1 s means while calm, every cycle from 10 s before to 60 s after a cycle 0.1 Hz off 50 Hz or outside 207–253 V |
 | `--batch-s` | `1` | seconds of data per batch, 1 to 5 |
+| `--pairing-code` | | code from `foreshock-pair`, sent as the password with the sensor id as user |
 | `--dry-run` | | print the first two batches instead of publishing |
 
 Speeds far above 100 can overflow the broker queue of the ingest client; the tool reports how many messages the broker acknowledged.
