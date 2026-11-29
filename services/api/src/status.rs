@@ -152,16 +152,32 @@ fn power_lines(lang: Lang, now_us: i64, c: &Card) -> Vec<String> {
     }
     let cut = c.power.iter().find(|p| p.kind == "interruption");
     out.push(match (cut, pt) {
-        (Some(p), true) => format!(
-            "Última interrupção {}, durante {} (corte de energia ou da ligação).",
-            ago(lang, now_us, p.starts_us),
-            span(lang, p.ends_us - p.starts_us)
-        ),
-        (Some(p), false) => format!(
-            "Last interruption {}, for {} (power or connection cut).",
-            ago(lang, now_us, p.starts_us),
-            span(lang, p.ends_us - p.starts_us)
-        ),
+        (Some(p), _) => {
+            let (when, long) = (
+                ago(lang, now_us, p.starts_us),
+                span(lang, p.ends_us - p.starts_us),
+            );
+            match (p.cause.as_deref(), pt) {
+                (Some("power"), true) => format!(
+                    "Último corte de energia {when}, durante {long} (o sensor reiniciou)."
+                ),
+                (Some("power"), false) => {
+                    format!("Last power cut {when}, for {long} (the sensor restarted).")
+                }
+                (Some("connection"), true) => format!(
+                    "Última falha de dados {when}, durante {long} (o sensor ficou ligado; perdeu-se a ligação)."
+                ),
+                (Some("connection"), false) => format!(
+                    "Last data gap {when}, for {long} (the sensor stayed on; the connection was lost)."
+                ),
+                (_, true) => format!(
+                    "Última interrupção {when}, durante {long} (corte de energia ou da ligação)."
+                ),
+                (_, false) => {
+                    format!("Last interruption {when}, for {long} (power or connection cut).")
+                }
+            }
+        }
         (None, true) => format!("Sem interrupções nos últimos {ALERT_DAYS} dias."),
         (None, false) => format!("No interruption in the last {ALERT_DAYS} days."),
     });
@@ -686,12 +702,14 @@ mod tests {
                 starts_us: NOW - 7_200_000_000,
                 ends_us: NOW - 7_020_000_000,
                 value: None,
+                cause: None,
             },
             Power {
                 kind: "voltage".into(),
                 starts_us: NOW - 600_000_000,
                 ends_us: NOW - 560_000_000,
                 value: Some(196.0),
+                cause: None,
             },
         ];
         let h = render(&c, NOW, Lang::Pt, Profile::Business);
@@ -702,6 +720,14 @@ mod tests {
         assert!(h.contains("Última tensão fora dos limites há 10 min (196 V, durante 40 s)."));
         let h = render(&c, NOW, Lang::En, Profile::Business);
         assert!(h.contains("Last interruption 2 h ago, for 3 min (power or connection cut)."));
+        c[0].power[0].cause = Some("power".into());
+        let h = render(&c, NOW, Lang::Pt, Profile::Home);
+        assert!(h.contains("Último corte de energia há 2 h, durante 3 min (o sensor reiniciou)."));
+        c[0].power[0].cause = Some("connection".into());
+        let h = render(&c, NOW, Lang::En, Profile::Home);
+        assert!(h.contains(
+            "Last data gap 2 h ago, for 3 min (the sensor stayed on; the connection was lost)."
+        ));
     }
 
     #[test]

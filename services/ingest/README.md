@@ -30,7 +30,7 @@ The ingest service subscribes to every Foreshock sensor, checks each message aga
 - **Idempotent writes.** `(source, time)` is the key and inserts use `ON CONFLICT DO NOTHING`, so a redelivered batch is stored once.
 - **Strict input.** A batch with unknown fields, unequal arrays, non-increasing time, time more than 60 s ahead of the box's clock or non-finite values is logged and dropped whole.
 - **Gap reporting.** The per-sensor `seq` counter shows lost batches, including across wrap-around.
-- **Interruptions and voltage.** A gap of more than 10 s between samples, or RMS voltage outside 207–253 V for 1 s or more, is stored as a `power_events` row with the batch that ends it.
+- **Interruptions and voltage.** A gap of more than 10 s between samples, or RMS voltage outside 207–253 V for 1 s or more, is stored as a `power_events` row with the batch that ends it. A gap after which `seq` restarted is a power cut, one where it kept counting a lost connection.
 - **One round trip per batch.** All cycles of a batch go in one `unnest` insert inside one transaction.
 
 ## Usage
@@ -58,7 +58,7 @@ mosquitto_pub -q 1 -t foreshock/v1/fs-001/cycles -m '{"seq":1,"t_us":[1764331200
 
 1. Connects to the broker with a fixed client id and a persistent session, and subscribes to `foreshock/v1/+/cycles` and `foreshock/v1/+/status`.
 2. Parses the topic for the sensor id and the payload for a batch or a status.
-3. Writes a batch in one transaction: it registers the sensor in `sources`, inserts the cycles into `samples` and any interruption or voltage excursion the batch ends into `power_events`. After a restart the gap is measured from the sensor's newest stored sample.
+3. Writes a batch in one transaction: it registers the sensor in `sources`, inserts the cycles into `samples` and any interruption or voltage excursion the batch ends into `power_events`. After a restart the gap is measured from the sensor's newest stored sample and its cause from `sources.last_seq`.
 4. Writes a status to `sources` (firmware, and position once the GPS has a fix).
 5. Acknowledges the message; on a database error it stops without acknowledging, so the broker keeps the message.
 

@@ -23,7 +23,7 @@ const LAST_ACK: &str = "SELECT name, (extract(epoch FROM time) * 1000000)::bigin
 const ADD_ACK: &str = "INSERT INTO acks (source, name) SELECT id, $2 FROM sources WHERE id = $1";
 
 const LAST_POWER: &str = "SELECT DISTINCT ON (kind) kind, \
-     (extract(epoch FROM starts) * 1000000)::bigint, (extract(epoch FROM ends) * 1000000)::bigint, value \
+     (extract(epoch FROM starts) * 1000000)::bigint, (extract(epoch FROM ends) * 1000000)::bigint, value, cause \
      FROM power_events WHERE source = $1 AND ends > now() - interval '30 days' \
      ORDER BY kind, starts DESC";
 
@@ -120,6 +120,7 @@ pub struct Power {
     pub starts_us: i64,
     pub ends_us: i64,
     pub value: Option<f32>,
+    pub cause: Option<String>,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -329,6 +330,7 @@ impl Db {
                     starts_us: r.get(1),
                     ends_us: r.get(2),
                     value: r.get(3),
+                    cause: r.get(4),
                 })
                 .collect(),
         ))

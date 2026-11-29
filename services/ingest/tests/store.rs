@@ -1,5 +1,5 @@
 use foreshock_ingest::message::{Cycles, Status};
-use foreshock_ingest::power::{Kind, PowerEvent};
+use foreshock_ingest::power::{Cause, Kind, PowerEvent};
 use foreshock_ingest::store::Store;
 use tokio_postgres::NoTls;
 
@@ -28,17 +28,32 @@ async fn cycles_and_status_are_stored_once() {
         starts_us: 1745836300000000,
         ends_us: 1745836380000000,
         value: None,
+        cause: Some(Cause::Power),
     }];
     assert_eq!(store.last_sample_us("test-001").await.unwrap(), None);
-    assert_eq!(store.write_cycles("test-001", &c, &cut).await.unwrap(), 2);
-    assert_eq!(store.write_cycles("test-001", &c, &cut).await.unwrap(), 0);
+    assert_eq!(store.last_seq("test-001").await.unwrap(), None);
+    assert_eq!(
+        store
+            .write_cycles("test-001", &c, &cut, Some(1))
+            .await
+            .unwrap(),
+        2
+    );
+    assert_eq!(
+        store
+            .write_cycles("test-001", &c, &cut, None)
+            .await
+            .unwrap(),
+        0
+    );
+    assert_eq!(store.last_seq("test-001").await.unwrap(), Some(1));
     assert_eq!(
         store.last_sample_us("test-001").await.unwrap(),
         Some(1745836380020001)
     );
     let cuts: i64 = check
         .query_one(
-            "SELECT count(*) FROM power_events WHERE source = 'test-001' AND kind = 'interruption'",
+            "SELECT count(*) FROM power_events WHERE source = 'test-001' AND kind = 'interruption' AND cause = 'power'",
             &[],
         )
         .await

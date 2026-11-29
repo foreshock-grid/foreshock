@@ -64,17 +64,26 @@ impl Ingest {
                 }
                 let watch = self.power.entry(sensor.to_owned()).or_default();
                 if !watch.is_seeded() {
-                    watch.seed(self.store.last_sample_us(sensor).await?);
+                    watch.seed(
+                        self.store.last_sample_us(sensor).await?,
+                        self.store.last_seq(sensor).await?,
+                    );
                 }
                 let events = watch.feed(&c);
                 for e in &events {
                     eprintln!(
-                        "{sensor}: {} {:.1} s",
+                        "{sensor}: {} {:.1} s{}",
                         e.kind.as_str(),
-                        (e.ends_us - e.starts_us) as f64 / 1e6
+                        (e.ends_us - e.starts_us) as f64 / 1e6,
+                        e.cause
+                            .map(|c| format!(" ({})", c.as_str()))
+                            .unwrap_or_default()
                     );
                 }
-                self.store.write_cycles(sensor, &c, &events).await?;
+                let last_seq = watch.last_seq();
+                self.store
+                    .write_cycles(sensor, &c, &events, last_seq)
+                    .await?;
             }
             Topic::Status(sensor) => {
                 let s = match Status::parse(&p.payload) {

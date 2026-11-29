@@ -3,9 +3,10 @@ use crate::power::PowerEvent;
 use anyhow::{Context, Result};
 use tokio_postgres::{Client, NoTls, Statement};
 
-const TOUCH_SENSOR: &str = "INSERT INTO sources (id, kind, rate_hz, last_seen) \
-     VALUES ($1, 'sensor', 50, now()) \
-     ON CONFLICT (id) DO UPDATE SET last_seen = now()";
+const TOUCH_SENSOR: &str = "INSERT INTO sources (id, kind, rate_hz, last_seen, last_seq) \
+     VALUES ($1, 'sensor', 50, now(), $2) \
+     ON CONFLICT (id) DO UPDATE SET last_seen = now(), \
+     last_seq = COALESCE(EXCLUDED.last_seq, sources.last_seq)";
 
 const INSERT_CYCLES: &str = "INSERT INTO samples (time, source, hz, vrms, quality) \
      SELECT 'epoch'::timestamptz + u.t * interval '1 microsecond', $1, u.h, u.v, u.q \
@@ -15,9 +16,11 @@ const INSERT_CYCLES: &str = "INSERT INTO samples (time, source, hz, vrms, qualit
 const LAST_SAMPLE: &str = "SELECT (extract(epoch FROM time) * 1000000)::bigint FROM samples \
      WHERE source = $1 ORDER BY time DESC LIMIT 1";
 
-const INSERT_POWER: &str = "INSERT INTO power_events (source, kind, starts, ends, value) \
+const LAST_SEQ: &str = "SELECT last_seq FROM sources WHERE id = $1";
+
+const INSERT_POWER: &str = "INSERT INTO power_events (source, kind, starts, ends, value, cause) \
      VALUES ($1, $2, 'epoch'::timestamptz + $3::bigint * interval '1 microsecond', \
-     'epoch'::timestamptz + $4::bigint * interval '1 microsecond', $5::real) ON CONFLICT DO NOTHING";
+     'epoch'::timestamptz + $4::bigint * interval '1 microsecond', $5::real, $6) ON CONFLICT DO NOTHING";
 
 const UPSERT_STATUS: &str =
     "INSERT INTO sources (id, kind, rate_hz, lat, lon, firmware, last_seen) \
@@ -33,6 +36,7 @@ pub struct Store {
     insert_cycles: Statement,
     upsert_status: Statement,
     last_sample: Statement,
+    last_seq: Statement,
     insert_power: Statement,
 }
 
@@ -51,6 +55,7 @@ impl Store {
             insert_cycles: client.prepare(INSERT_CYCLES).await?,
             upsert_status: client.prepare(UPSERT_STATUS).await?,
             last_sample: client.prepare(LAST_SAMPLE).await?,
+            last_seq: client.prepare(LAST_SEQ).await?,
             insert_power: client.prepare(INSERT_POWER).await?,
             client,
         })
@@ -61,15 +66,24 @@ impl Store {
         Ok(row.and_then(|r| r.get(0)))
     }
 
+    pub async fn last_seq(&self, sensor: &str) -> Result<Option<u32>> {
+        let row = self.client.query_opt(&self.last_seq, &[&sensor]).await?;
+        Ok(row
+            .and_then(|r| r.get::<_, Option<i64>>(0))
+            .and_then(|s| u32::try_from(s).ok()))
+    }
+
     pub async fn write_cycles(
         &mut self,
         sensor: &str,
         c: &Cycles,
         events: &[PowerEvent],
+        last_seq: Option<u32>,
     ) -> Result<u64> {
         let q: Vec<i16> = c.q.iter().map(|&b| i16::from(b)).collect();
+        let seq = last_seq.map(i64::from);
         let tx = self.client.transaction().await?;
-        tx.execute(&self.touch_sensor, &[&sensor]).await?;
+        tx.execute(&self.touch_sensor, &[&sensor, &seq]).await?;
         let n = tx
             .execute(&self.insert_cycles, &[&sensor, &c.t_us, &c.hz, &c.vrms, &q])
             .await?;
@@ -82,6 +96,7 @@ impl Store {
                     &e.starts_us,
                     &e.ends_us,
                     &e.value,
+                    &e.cause.map(|c| c.as_str()),
                 ],
             )
             .await?;

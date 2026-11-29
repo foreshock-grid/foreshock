@@ -31,7 +31,7 @@ One JSON object with parallel arrays, one entry per mains cycle, in time order. 
 
 | Field | Type | Meaning |
 |-------|------|---------|
-| `seq` | u32 | batch counter, +1 per batch, wraps; a gap means lost batches |
+| `seq` | u32 | batch counter, 0 at power-on, +1 per batch, wraps; a gap means lost batches, a restart means the sensor lost power |
 | `t_us` | i64[] | end of each cycle (rising zero crossing), Unix time in microseconds, GPS-disciplined when the sensor has a fix, otherwise network time (`q` bit `1`); strictly increasing |
 | `hz` | f64[] | frequency of that cycle, `1 / period` |
 | `vrms` | f32[] | RMS voltage over that cycle, volts at the socket |
@@ -66,7 +66,7 @@ PostgreSQL with TimescaleDB; the schema is [`infra/db/001_schema.sql`](../../inf
 - `samples` holds every rate: 50 Hz sensor cycles and 1 s public data. `rate_hz` in `sources` says which. A missing value in a dataset is a row with `hz` NULL.
 - Loads are idempotent: `(source, time)` is the key of `samples`, and writers use `ON CONFLICT DO NOTHING`.
 - `scores` are written as described in section 4.
-- `power_events`: `kind` `interruption` is a gap of more than 10 s between two samples of a sensor (power or connection cut; the data cannot tell which), from the last sample before to the first after; `voltage` is RMS voltage outside 207–253 V (230 V ± 10 %, the EN 50160 band) for at least 1 s, with `value` the furthest voltage. Key `(source, kind, starts)`, written in the same transaction as the samples that close the event.
+- `power_events`: `kind` `interruption` is a gap of more than 10 s between two samples of a sensor from the last sample before to the first after, with `cause` ([`006_cause.sql`](../../infra/db/006_cause.sql)) from `seq`: `power` when the first batch after the gap restarted the count (the sensor lost power), `connection` when it kept counting (the sensor stayed on and its batches were lost on the way), NULL when the sensor's previous `seq` is unknown or the gap lies inside a batch; `sources.last_seq` keeps the newest `seq` across ingest restarts; `voltage` is RMS voltage outside 207–253 V (230 V ± 10 %, the EN 50160 band) for at least 1 s, with `value` the furthest voltage. Key `(source, kind, starts)`, written in the same transaction as the samples that close the event.
 
 ## 3. Engine input (database → engine), v1
 
