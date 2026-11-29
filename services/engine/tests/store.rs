@@ -37,6 +37,17 @@ async fn reads_samples_and_replaces_scores() {
     assert_eq!(s[0].hz, Some(50.001));
     assert_eq!(s[1].hz, None);
     assert_eq!(s[2].vrms, None);
+    assert_eq!(
+        store.latest_us("test:engine").await.unwrap(),
+        Some(1_009_000_000)
+    );
+    assert_eq!(store.latest_us("test:none").await.unwrap(), None);
+    let after = store
+        .samples_after("test:engine", 1_007_000_000)
+        .await
+        .unwrap();
+    assert_eq!(after.len(), 2);
+    assert_eq!(after[0].t_us, 1_008_000_000);
 
     let mut a = Assessment {
         score: 12.5,

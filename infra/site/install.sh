@@ -5,9 +5,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)
 bin_dir=${BIN_DIR:-$repo/target/release}
 dashboard_dir=${DASHBOARD_DIR:-$repo/apps/dashboard/dist}
-sources=("$@")
 
-[ "$(id -u)" -eq 0 ] || { echo "run as root: sudo $0 [SENSOR_ID ...]" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || { echo "run as root: sudo $0" >&2; exit 1; }
 for b in foreshock-ingest foreshock-engine foreshock-api; do
   [ -x "$bin_dir/$b" ] || { echo "missing $bin_dir/$b: cargo build --release -p foreshock-ingest -p foreshock-engine -p foreshock-api (or set BIN_DIR)" >&2; exit 1; }
 done
@@ -44,7 +43,6 @@ for f in "$repo"/infra/db/*.sql; do
 done
 
 install -m 0755 "$bin_dir"/foreshock-ingest "$bin_dir"/foreshock-engine "$bin_dir"/foreshock-api /usr/local/bin/
-install -D -m 0755 "$here/score-latest.sh" /usr/local/lib/foreshock/score-latest
 install -D -m 0755 "$here/backup.sh" /usr/local/lib/foreshock/backup
 mkdir -p /mnt/foreshock-backup
 grep -q "LABEL=FORESHOCK " /etc/fstab || echo "LABEL=FORESHOCK /mnt/foreshock-backup auto nofail,x-systemd.device-timeout=5s,uid=foreshock,gid=foreshock,umask=077 0 0" >> /etc/fstab
@@ -52,15 +50,20 @@ mkdir -p /usr/local/share/foreshock/dashboard
 cp -R "$dashboard_dir"/. /usr/local/share/foreshock/dashboard/
 install -D -m 0644 "$here/mosquitto.conf" /etc/mosquitto/conf.d/foreshock.conf
 [ -f /etc/foreshock/foreshock.env ] || install -D -m 0644 "$here/foreshock.env" /etc/foreshock/foreshock.env
+for v in FORESHOCK_ENGINE_MODEL FORESHOCK_ENGINE_STEP_S; do
+  grep -q "^$v=" /etc/foreshock/foreshock.env || grep "^$v=" "$here/foreshock.env" >> /etc/foreshock/foreshock.env
+done
 install -m 0644 "$here"/systemd/* /etc/systemd/system/
 
 if [ "$with_systemd" -eq 1 ]; then
+  for l in /etc/systemd/system/timers.target.wants/foreshock-engine@*.timer; do
+    [ -L "$l" ] && systemctl disable --now "$(basename "$l")"
+  done
+  rm -f /etc/systemd/system/foreshock-engine@.service /etc/systemd/system/foreshock-engine@.timer /usr/local/lib/foreshock/score-latest
   systemctl daemon-reload
   systemctl restart mosquitto
-  systemctl enable --now foreshock-ingest.service foreshock-api.service foreshock-backup.timer
-  for s in "${sources[@]}"; do
-    systemctl enable --now "foreshock-engine@$(systemd-escape "$s").timer"
-  done
+  systemctl enable --now foreshock-ingest.service foreshock-engine.service foreshock-api.service foreshock-backup.timer
+  systemctl restart foreshock-ingest.service foreshock-engine.service foreshock-api.service
 else
   echo "no systemd: files installed, start the services by hand"
 fi

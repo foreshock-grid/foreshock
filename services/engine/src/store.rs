@@ -13,6 +13,20 @@ const SAMPLES: &str = "SELECT (extract(epoch FROM time) * 1000000)::bigint, hz, 
      AND time <= 'epoch'::timestamptz + $3 * interval '1 microsecond' \
      ORDER BY time";
 
+const SAMPLES_AFTER: &str = "SELECT (extract(epoch FROM time) * 1000000)::bigint, hz, vrms \
+     FROM samples \
+     WHERE source = $1 \
+     AND time > 'epoch'::timestamptz + $2 * interval '1 microsecond' \
+     ORDER BY time";
+
+const LATEST: &str =
+    "SELECT (extract(epoch FROM max(time)) * 1000000)::bigint FROM samples WHERE source = $1";
+
+const LIVE_SENSORS: &str = "SELECT id, rate_hz FROM sources \
+     WHERE kind = 'sensor' AND rate_hz IS NOT NULL \
+     AND last_seen > now() - interval '2 minutes' \
+     ORDER BY id";
+
 const UPSERT_SCORE: &str =
     "INSERT INTO scores (time, source, model, window_s, score, reason, modes) \
      VALUES ('epoch'::timestamptz + $1 * interval '1 microsecond', $2, $3, $4, $5, $6, $7) \
@@ -90,6 +104,33 @@ impl Store {
                 hz: r.get(1),
                 vrms: r.get(2),
             })
+            .collect())
+    }
+
+    pub async fn samples_after(&self, source: &str, after_us: i64) -> Result<Vec<Sample>> {
+        let rows = self
+            .client
+            .query(SAMPLES_AFTER, &[&source, &(after_us as f64)])
+            .await?;
+        Ok(rows
+            .iter()
+            .map(|r| Sample {
+                t_us: r.get(0),
+                hz: r.get(1),
+                vrms: r.get(2),
+            })
+            .collect())
+    }
+
+    pub async fn latest_us(&self, source: &str) -> Result<Option<i64>> {
+        Ok(self.client.query_one(LATEST, &[&source]).await?.get(0))
+    }
+
+    pub async fn live_sensors(&self) -> Result<Vec<(String, f64)>> {
+        let rows = self.client.query(LIVE_SENSORS, &[]).await?;
+        Ok(rows
+            .iter()
+            .map(|r| (r.get(0), f64::from(r.get::<_, f32>(1))))
             .collect())
     }
 

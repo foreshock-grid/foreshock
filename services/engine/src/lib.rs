@@ -1,5 +1,6 @@
 pub mod band_power;
 pub mod evaluate;
+pub mod follow;
 pub mod model;
 pub mod prony;
 pub mod risk;

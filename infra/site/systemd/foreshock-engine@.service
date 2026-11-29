@@ -1,9 +1,0 @@
-[Unit]
-Description=Foreshock engine: score the latest window of %I
-After=postgresql.service
-
-[Service]
-Type=oneshot
-User=foreshock
-EnvironmentFile=/etc/foreshock/foreshock.env
-ExecStart=/usr/local/lib/foreshock/score-latest %I

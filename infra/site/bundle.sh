@@ -24,4 +24,4 @@ out="target/foreshock-site-$arch.tar.gz"
 tar -czf "$out" --transform "s,^$bin/,target/release/," --transform 's,^,foreshock-site/,' \
   "$bin/foreshock-ingest" "$bin/foreshock-engine" "$bin/foreshock-api" \
   apps/dashboard/dist infra/db infra/site
-echo "bundle: $out ($(du -h "$out" | cut -f1)); on the site box: tar -xzf $(basename "$out") && sudo foreshock-site/infra/site/install.sh SENSOR_ID"
+echo "bundle: $out ($(du -h "$out" | cut -f1)); on the site box: tar -xzf $(basename "$out") && sudo foreshock-site/infra/site/install.sh"

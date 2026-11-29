@@ -37,14 +37,14 @@ The image is `target/os/<board>/images/sdcard.img` (`rootfs.ext4` and `Image` fo
 
 1. Write `sdcard.img` to a card of at least 8 GB.
 2. Wi-Fi, on the card's boot partition: `foreshock-wifi.txt` (`ssid=...`, `psk=...`) joins an existing network; or `foreshock-ap.txt` (`ssid=...`, `psk=...` of at least 8 characters, optional `country=`, default `PT`) makes the box its own access point at `192.168.50.1`, so the sensors need no router.
-3. Boot. Sensors publish to port 1883; every live sensor is scored once a minute.
+3. Boot. Sensors publish to port 1883; every live sensor is scored every 10 seconds.
 
 ## How it works
 
 1. `foreshock-data` creates and mounts the data partition and puts the database on it.
 2. PostgreSQL starts with a small-memory configuration and local socket access only.
 3. `foreshock-setup` creates the database and applies `infra/db` on every boot (idempotent).
-4. Ingest and the API start; `foreshock-score.timer` scores each sensor seen in the last two minutes.
+4. Ingest and the API start; `foreshock-engine` scores each sensor seen in the last two minutes every 10 seconds, reading only the samples that are new since its last round.
 
 ## Limitations
 

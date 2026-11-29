@@ -1,0 +1,14 @@
+[Unit]
+Description=Foreshock engine: score the newest window of every live sensor
+After=postgresql.service
+Wants=postgresql.service
+
+[Service]
+User=foreshock
+EnvironmentFile=/etc/foreshock/foreshock.env
+ExecStart=/usr/local/bin/foreshock-engine --follow --model ${FORESHOCK_ENGINE_MODEL} --step-s ${FORESHOCK_ENGINE_STEP_S}
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

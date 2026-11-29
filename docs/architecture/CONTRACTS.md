@@ -95,6 +95,8 @@ One row in `scores` per source, model, window length and window end.
 
 A rerun replaces the row with the same key, so a model can be scored again after a change.
 
+In live mode the engine also writes `<model>-confirmed` (e.g. `risk-confirmed`) for each sensor scored in a round: the sensor's score held to the highest latest score of the other live sensors whose window ends within 60 s of its own, with the same `modes`; when there is none it is the sensor's own score.
+
 ## 5. Evaluation set (data → engine), v1
 
 The `events` table. One row per labelled period:

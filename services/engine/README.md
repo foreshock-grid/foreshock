@@ -23,7 +23,7 @@ engine: 13 window(s) scored, 0 skipped
 
 <sub>Real run, abridged: Energy-Charts 1 s frequency measured in Freiburg (Fraunhofer ISE, CC BY 4.0) on 28 April 2025, the day of the Iberian blackout at 10:33 UTC. Each line is the 10-minute window ending at that time.</sub>
 
-The engine reads one source from the database, cuts it into sliding windows on a uniform time grid, passes each window to a model and writes the result to the `scores` table. The window and score formats are the [engine contracts](../../docs/architecture/CONTRACTS.md#3-engine-input-database--engine-v1); the same code path serves 1 s public data and 50 Hz sensor cycles.
+The engine reads one source from the database (or, with `--follow`, every live sensor), cuts it into sliding windows on a uniform time grid, passes each window to a model and writes the result to the `scores` table. The window and score formats are the [engine contracts](../../docs/architecture/CONTRACTS.md#3-engine-input-database--engine-v1); the same code path serves 1 s public data and 50 Hz sensor cycles.
 
 ## Highlights
 
@@ -31,6 +31,8 @@ The engine reads one source from the database, cuts it into sliding windows on a
 - **No invented data.** A gap longer than 2 s, or a window not covered at both ends, skips the window instead of filling it.
 - **Pluggable models.** A model is one trait method from window to score, reason and modes; `band-power` is the baseline, `prony` estimates oscillation modes with their damping, `voltage` scores the RMS voltage against the EN 50160 ±10 % band, `risk` combines them into one 0–100 score that names the indicator that raised it.
 - **Explained scores.** Every score carries a one-sentence reason for the dashboard.
+- **Live mode.** `--follow` keeps the newest samples of each live sensor in memory, reads only the rows added since the last round and scores every sensor every few seconds.
+- **Confirmed across sensors.** In live mode each score also gets a `-confirmed` row held to the highest recent score of the other sensors on the site, so while another sensor is scoring, one disturbed sensor alone cannot raise it.
 - **Rerunnable.** Scores are keyed by source, model, window length and time; a rerun replaces them.
 - **Measured against labels.** `foreshock-evaluate` turns the stored scores and the labelled `events` into detections, lead time and false alarms per month for each threshold.
 
@@ -61,11 +63,20 @@ cargo run --release -p foreshock-engine -- --source energy-charts:DE-Freiburg --
 |------|---------|---------|
 | `--source` | | source id in `sources` |
 | `--from`, `--to` | | first and last window end, any PostgreSQL time format |
+| `--follow` | | live mode instead of `--source`, `--from` and `--to`: runs until stopped |
 | `--window-s` | `600` | window length, 300 to 1200 s |
-| `--step-s` | `60` | time between window ends |
+| `--step-s` | `60` | time between window ends; in live mode, time between rounds |
 | `--max-gap-s` | `2` | longest gap that is interpolated |
 | `--model` | `band-power` | model to run: `band-power`, `prony`, `voltage` or `risk` |
 | `--db` | `FORESHOCK_DB` or the local stack | database connection |
+
+Live mode, as the site box runs it (`foreshock-engine.service` passes `FORESHOCK_ENGINE_MODEL` and `FORESHOCK_ENGINE_STEP_S` from `foreshock.env`: `risk`, 10 s):
+
+```bash
+cargo run --release -p foreshock-engine -- --follow --model risk --step-s 10
+```
+
+Each round takes the sensors with `kind = 'sensor'` seen in the last 2 minutes, adds their new samples to an in-memory buffer of one window plus margin, and scores the window that ends at the last whole second of the newest sample. A sensor whose newest sample has not reached a new second is left for the next round. After the round, each sensor scored in it also gets a row with model `<model>-confirmed` (`risk-confirmed`), compared with the latest score of every other live sensor whose window ends within 60 s of its own: its own score when the highest of them is as high or higher, otherwise that score; when no other sensor has such a score it is the sensor's own score, marked as not confirmed. The dashboard alert still takes the highest score of all models. A skipped window is logged once until the reason changes.
 
 ### Evaluation
 
@@ -90,7 +101,7 @@ Each event is evaluated on every source with scores in its range; a score's time
 1. Reads the samples of the source once, from the first window start to the last window end, plus `--max-gap-s` on each side.
 2. For each window end, interpolates frequency (and voltage, when the source has it) onto `window_s × rate_hz` points.
 3. Runs the model:
-   - `band-power` detrends, applies a Hann window and measures how much of the 0.05–0.5 Hz power lies in 0.15–0.25 Hz.
+   - `band-power` averages the window down to at most 5 Hz (sensor cycles; 1 s data stays as it is), detrends, applies a Hann window and measures how much of the 0.05–0.5 Hz power lies in 0.15–0.25 Hz.
    - `prony` averages the window down to at most 2 Hz, removes the linear trend and fits an autoregressive model of order 12 per hertz of the fit rate (12 for 1 s data, 24 for sensor cycles) by least squares. The roots of its characteristic polynomial are the modes: each gives a frequency and a damping ratio. Modes outside 0.1–1 Hz (capped below the Nyquist frequency) or with more than 15 % damping are dropped, the rest are ranked by spectral amplitude, and the score falls from 100 at 0 % damping to 0 at 5 %.
    - `voltage` averages the RMS voltage over 60 s blocks and takes the block furthest from 230 V; the score rises from 0 at 230 V to 100 at the EN 50160 limit of ±10 %. A window without voltage scores 0.
    - `risk` weights 0.7 `prony` and 0.3 `band-power` into an oscillation score. When the window has voltage and `voltage` scores higher, `risk` takes that score and its reason starts with voltage; otherwise it keeps the oscillation score, whose reason starts with the indicator that contributed more.

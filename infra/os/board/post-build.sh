@@ -16,10 +16,10 @@ rm -rf "$t/usr/local/share/foreshock/dashboard"
 mkdir -p "$t/usr/local/share/foreshock/dashboard"
 cp -R "$dash"/. "$t/usr/local/share/foreshock/dashboard/"
 
-install -D -m 0755 "$site/score-all.sh" "$t/usr/lib/foreshock/score-all"
 install -D -m 0755 "$site/backup.sh" "$t/usr/lib/foreshock/backup"
+rm -f "$t/usr/lib/foreshock/score-all" "$t/etc/systemd/system/foreshock-score.service" "$t/etc/systemd/system/foreshock-score.timer" "$t/etc/systemd/system/timers.target.wants/foreshock-score.timer"
 install -D -m 0644 "$site/mosquitto.conf" "$t/etc/mosquitto/mosquitto.conf"
-for u in foreshock-ingest.service foreshock-api.service foreshock-backup.service foreshock-backup.timer; do
+for u in foreshock-ingest.service foreshock-engine.service foreshock-api.service foreshock-backup.service foreshock-backup.timer; do
   sed 's|/usr/local/lib/foreshock/|/usr/lib/foreshock/|' "$site/systemd/$u" > "$t/usr/lib/systemd/system/$u"
 done
 mkdir -p "$t/usr/share/foreshock/db"
@@ -33,12 +33,12 @@ grep -q "LABEL=FORESHOCK " "$t/etc/fstab" || echo "LABEL=FORESHOCK /mnt/foreshoc
 
 w=$t/etc/systemd/system/multi-user.target.wants
 mkdir -p "$w" "$t/etc/systemd/system/timers.target.wants"
-for u in foreshock-data.service postgresql.service mosquitto.service foreshock-setup.service foreshock-ingest.service foreshock-api.service systemd-networkd.service systemd-resolved.service systemd-timesyncd.service; do
+for u in foreshock-data.service postgresql.service mosquitto.service foreshock-setup.service foreshock-ingest.service foreshock-engine.service foreshock-api.service systemd-networkd.service systemd-resolved.service systemd-timesyncd.service; do
   for d in "$t/usr/lib/systemd/system" "$t/etc/systemd/system"; do
     [ -f "$d/$u" ] && ln -sf "${d#"$t"}/$u" "$w/$u" && break
   done
 done
-for u in foreshock-score.timer foreshock-backup.timer; do
+for u in foreshock-backup.timer; do
   for d in "$t/usr/lib/systemd/system" "$t/etc/systemd/system"; do
     [ -f "$d/$u" ] && ln -sf "${d#"$t"}/$u" "$t/etc/systemd/system/timers.target.wants/$u" && break
   done

@@ -1,9 +1,0 @@
-[Unit]
-Description=Foreshock engine: score the latest window of every live sensor
-After=foreshock-setup.service
-
-[Service]
-Type=oneshot
-User=foreshock
-EnvironmentFile=/etc/foreshock/foreshock.env
-ExecStart=/usr/lib/foreshock/score-all
