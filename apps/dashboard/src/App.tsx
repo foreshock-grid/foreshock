@@ -20,7 +20,7 @@ const RECONSTRUCTION = {
 const LIVE_MINUTES = 30;
 const LIVE_REFRESH_MS = 10_000;
 const TYPING_MS = 400;
-const DEFAULT_THRESHOLD = 50;
+const DEFAULT_THRESHOLD = 60;
 
 interface Loaded {
   source: string;
@@ -240,8 +240,8 @@ export function App() {
           />
           Live (last {LIVE_MINUTES} min)
         </label>
-        <label title="Provisional: not yet evaluated against labelled events">
-          Alert threshold (provisional)
+        <label title="Set for the risk score from two labelled events; other models need their own value">
+          Alert threshold (risk)
           <input
             type="number"
             min={0}

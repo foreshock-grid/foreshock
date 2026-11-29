@@ -45,7 +45,7 @@ The engine reads one source from the database, cuts it into sliding windows on a
 
 Measured with `--from 2025-04-28T09:10Z --to 2025-04-28T10:40Z --step-s 180` for each model, 600 s windows. Single source, single event: this shows both models run on real data, not detection performance, which needs the evaluation set. The `prony` alert level of 5 % damping and the `risk` threshold of 50 are provisional until they are calibrated on that set.
 
-With 1-minute steps, `prony` and `risk` first reach 50 in the window ending at 10:20 UTC, 13 minutes before the collapse; the highest `risk` score before 10:00 UTC is 33.9. The same data replayed as simulated 50 Hz sensor cycles by [sensor-sim](../../tools/sensor-sim/README.md) gives the same first alert at 10:20 UTC.
+With 1-minute steps, `prony` and `risk` first reach 50 in the window ending at 10:20 UTC, 13 minutes before the collapse; `risk` first reaches 60, the dashboard alert threshold, at 10:22 UTC, 11 minutes before; the highest `risk` score before 10:00 UTC is 33.9. The same data replayed as simulated 50 Hz sensor cycles by [sensor-sim](../../tools/sensor-sim/README.md) gives the first alert at 10:23 UTC at 60.
 
 Energy-Charts publishes frequency only, so the measured day has no voltage and `risk` is the oscillation score there. On simulated sensor data with an assumed voltage rise from 230 to 253 V between 10:28 and 10:33 UTC (`SCENARIO=overvoltage infra/simulate.sh`, a what-if: the distribution-level voltage on the day is not known here), `risk` stays above 50 after the oscillation fades: 49.4 at 10:30 UTC, then 50, 70 and 90 at 10:31, 10:32 and 10:33, each raised mostly by voltage.
 

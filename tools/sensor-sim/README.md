@@ -27,15 +27,15 @@ The physical sensor is not built in this phase. `sensor-sim` stands in for it: i
 
 ## Results
 
-| Source (all windows 10 min, steps of 1 min, threshold 50) | First `risk` alert (UTC) | Before the collapse | Highest `risk` before 10:00 UTC |
+| Source (all windows 10 min, steps of 1 min, threshold 60) | First `risk` alert (UTC) | Before the collapse | Highest `risk` before 10:00 UTC |
 |---|---|---|---|
-| `energy-charts:DE-Freiburg`, measured 1 s data | 10:20 | 13 min | 33.9 |
-| SIMULATION `fs-sim-002`, cycles without measurement noise | 10:20 | 13 min | 37.8 |
-| SIMULATION `fs-sim-001`, cycles with 1 mHz noise (default) | 10:20 | 13 min | 32.6 |
+| `energy-charts:DE-Freiburg`, measured 1 s data | 10:22 | 11 min | 33.9 |
+| SIMULATION `fs-sim-002`, cycles without measurement noise | 10:22 | 11 min | 37.8 |
+| SIMULATION `fs-sim-001`, cycles with 1 mHz noise (default) | 10:23 | 10 min | 32.6 |
 | SIMULATION `fs-sim-003`, plus an assumed 0.63 Hz forced oscillation 10:03–10:08 UTC | 10:09 | 24 min | 32.6 |
-| SIMULATION `fs-sim-004`, plus an assumed voltage rise from 230 to 253 V 10:28–10:33 UTC | 10:20 | 13 min | 32.6 |
+| SIMULATION `fs-sim-004`, plus an assumed voltage rise from 230 to 253 V 10:28–10:33 UTC | 10:23 | 10 min | 32.6 |
 
-The 0.63 Hz frequency and its timing (11:03–11:08 Portugal time) are reported for the day; its 10 mHz amplitude and 1 % damping are assumptions, so that row is a what-if, not a result. The voltage rise is assumed too: the voltage on the distribution grid that day is not known here. It does not move the first alert, but it keeps `risk` above 50 from 10:31 UTC, when the oscillation score has dropped to 46, and names voltage as the reason. Single site, single event: this shows that the chain works on simulated sensor data, not detection performance, which needs the evaluation set and its false-alarm rate. The threshold is provisional.
+The 0.63 Hz frequency and its timing (11:03–11:08 Portugal time) are reported for the day; its 10 mHz amplitude and 1 % damping are assumptions, so that row is a what-if, not a result. The voltage rise is assumed too: the voltage on the distribution grid that day is not known here. It does not move the first alert, but after the oscillation score falls below 60 at 10:30 UTC it raises `risk` above 60 again from 10:32 UTC and names voltage as the reason. Single site, single event: this shows that the chain works on simulated sensor data, not detection performance, which needs the evaluation set and its false-alarm rate.
 
 ## A sensor network: local oscillations
 
@@ -45,12 +45,12 @@ Grid frequency is nearly the same across the synchronous area, so a single meter
 |---|---|---|---|---|
 | `fs-net-near`, southern Spain | 10 mHz | every cycle | 10:05 | 0.634 Hz, 0.6 % damping, 5.9 mHz |
 | `fs-net-mid`, Lisbon | 3 mHz | every cycle | 10:05 | 0.634 Hz, 0.7 % damping, 1.8 mHz |
-| `fs-net-far`, Freiburg | none | every cycle | 10:20 | 0.217 Hz, 5.1 % damping, 0.2 mHz |
+| `fs-net-far`, Freiburg | none | every cycle | 10:23 | 0.217 Hz, 5.1 % damping, 0.2 mHz |
 | `fs-net-near-1s`, southern Spain | 10 mHz | 1 s averages | 10:05 | 0.367 Hz, 1.2 % damping, 3.1 mHz |
 
 What it shows, under its assumptions:
 
-- **Only sensors near the source see the local oscillation.** The far sensor alerts 15 minutes later, on the inter-area mode.
+- **Only sensors near the source see the local oscillation.** The far sensor alerts 18 minutes later, on the inter-area mode.
 - **The network points at the source.** The same 0.634 Hz mode is about three times stronger at the near sensor than at the mid one.
 - **1 s data misnames it.** Averaged to one value per second, the 0.63 Hz oscillation folds to 0.367 Hz, so it still raises the score but looks like a different, slower mode. Cycle-by-cycle measurement gives the right frequency.
 

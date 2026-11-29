@@ -66,10 +66,10 @@ for row in "${sensors[@]}"; do
   ./target/release/foreshock-engine --source "$id" --from 2025-04-28T09:10Z --to "$end" --step-s 60 --model risk >/dev/null
 done
 
-echo "simulate-network: first risk alert (50) and strongest mode in the window ending 10:08 UTC"
+echo "simulate-network: first risk alert (60) and strongest mode in the window ending 10:08 UTC"
 "${psql[@]}" -F ' | ' -c "
 SELECT s.source,
-       to_char(min(s.time) FILTER (WHERE s.score >= 50) AT TIME ZONE 'UTC', 'HH24:MI') AS first_alert,
+       to_char(min(s.time) FILTER (WHERE s.score >= 60) AT TIME ZONE 'UTC', 'HH24:MI') AS first_alert,
        round(max(s.score) FILTER (WHERE s.time < '2025-04-28 10:00Z')::numeric, 1) AS max_before_10,
        (SELECT round((m.modes->0->>'hz')::numeric, 3) || ' Hz, ' || round(100 * (m.modes->0->>'damping')::numeric, 1) || ' %, '
                || round(1000 * (m.modes->0->>'amplitude')::numeric, 1) || ' mHz'
