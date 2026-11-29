@@ -1,10 +1,12 @@
-use crate::db::{Latest, Source};
+use crate::db::{Latest, Power, Source};
 use std::fmt::Write;
 
 pub const ALERT_AT: f32 = 60.0;
 pub const STALE_US: i64 = 120_000_000;
 pub const REFRESH_S: u32 = 10;
 pub const ALERT_DAYS: i64 = 30;
+pub const V_LOW: f32 = 207.0;
+pub const V_HIGH: f32 = 253.0;
 
 #[derive(Debug, PartialEq)]
 pub enum State {
@@ -39,6 +41,8 @@ pub struct Card<'a> {
     pub top: Option<&'a Latest>,
     pub state: State,
     pub last_alert: Option<(i64, f32)>,
+    pub vrms: Option<f32>,
+    pub power: Vec<Power>,
 }
 
 pub fn considered<'a>(latest: &'a [Latest], source: &str) -> Vec<&'a Latest> {
@@ -84,10 +88,76 @@ pub fn cards<'a>(sources: &'a [Source], latest: &'a [Latest], now_us: i64) -> Ve
                 top,
                 state,
                 last_alert: None,
+                vrms: None,
+                power: Vec::new(),
             }
         })
         .collect::<Vec<_>>();
     out.sort_by_key(|c| c.state != State::Alert);
+    out
+}
+
+fn span(lang: Lang, us: i64) -> String {
+    let s = us.max(0) / 1_000_000;
+    let (n, unit) = match s {
+        0..60 => (s, "s"),
+        60..3600 => (s / 60, "min"),
+        3600..172_800 => (s / 3600, "h"),
+        _ => (s / 86_400, if lang == Lang::Pt { "dias" } else { "days" }),
+    };
+    format!("{n} {unit}")
+}
+
+fn power_lines(lang: Lang, now_us: i64, c: &Card) -> Vec<String> {
+    let pt = lang == Lang::Pt;
+    let mut out = Vec::new();
+    if let (Some(v), State::Normal | State::Alert) = (c.vrms, &c.state) {
+        let inside = (V_LOW..=V_HIGH).contains(&v);
+        out.push(match (pt, inside) {
+            (true, true) => format!("Tensão agora {v:.0} V."),
+            (false, true) => format!("Voltage now {v:.0} V."),
+            (true, false) => {
+                format!("Tensão agora {v:.0} V, fora dos limites ({V_LOW:.0}–{V_HIGH:.0} V).")
+            }
+            (false, false) => {
+                format!("Voltage now {v:.0} V, outside the limits ({V_LOW:.0}–{V_HIGH:.0} V).")
+            }
+        });
+    }
+    if c.source.kind != "sensor" && c.power.is_empty() {
+        return out;
+    }
+    let cut = c.power.iter().find(|p| p.kind == "interruption");
+    out.push(match (cut, pt) {
+        (Some(p), true) => format!(
+            "Última interrupção {}, durante {} (corte de energia ou da ligação).",
+            ago(lang, now_us, p.starts_us),
+            span(lang, p.ends_us - p.starts_us)
+        ),
+        (Some(p), false) => format!(
+            "Last interruption {}, for {} (power or connection cut).",
+            ago(lang, now_us, p.starts_us),
+            span(lang, p.ends_us - p.starts_us)
+        ),
+        (None, true) => format!("Sem interrupções nos últimos {ALERT_DAYS} dias."),
+        (None, false) => format!("No interruption in the last {ALERT_DAYS} days."),
+    });
+    if let Some(p) = c.power.iter().find(|p| p.kind == "voltage") {
+        let v = p.value.map(|v| format!("{v:.0} V, ")).unwrap_or_default();
+        out.push(if pt {
+            format!(
+                "Última tensão fora dos limites {} ({v}durante {}).",
+                ago(lang, now_us, p.starts_us),
+                span(lang, p.ends_us - p.starts_us)
+            )
+        } else {
+            format!(
+                "Last voltage outside the limits {} ({v}for {}).",
+                ago(lang, now_us, p.starts_us),
+                span(lang, p.ends_us - p.starts_us)
+            )
+        });
+    }
     out
 }
 
@@ -253,8 +323,14 @@ pub fn render(cards: &[Card], now_us: i64, lang: Lang) -> String {
         };
         let why = match (&c.state, c.top) {
             (State::Silent, _) => match (c.source.last_seen_us, pt) {
-                (Some(seen), false) => format!("Last heard from {}.", ago(lang, now_us, seen)),
-                (Some(seen), true) => format!("Última comunicação {}.", ago(lang, now_us, seen)),
+                (Some(seen), false) => format!(
+                    "Last heard from {}: power or connection cut?",
+                    ago(lang, now_us, seen)
+                ),
+                (Some(seen), true) => format!(
+                    "Última comunicação {}: corte de energia ou da ligação?",
+                    ago(lang, now_us, seen)
+                ),
                 (None, false) => "Never heard from.".to_owned(),
                 (None, true) => "Nunca comunicou.".to_owned(),
             },
@@ -281,6 +357,10 @@ pub fn render(cards: &[Card], now_us: i64, lang: Lang) -> String {
             (_, None) if pt => format!("Sem alertas nos últimos {ALERT_DAYS} dias."),
             (_, None) => format!("No alert in the last {ALERT_DAYS} days."),
         };
+        let power: String = power_lines(lang, now_us, c)
+            .iter()
+            .map(|l| format!("<div class=\"foot\">{}</div>", escape(l)))
+            .collect();
         let tag = if c.source.kind == "simulation" {
             format!("<span class=\"tag\">{sim_word}</span>")
         } else {
@@ -307,7 +387,7 @@ pub fn render(cards: &[Card], now_us: i64, lang: Lang) -> String {
             h,
             "<div class=\"card {state}\"><div class=\"top\"><span><span class=\"name\">{}</span>{tag}<br>\
 <span class=\"foot\">{label}{updated}</span></span><span class=\"score\">{score}</span></div>\
-<div class=\"why\">{}</div><div class=\"foot\">{}</div>{detail}</div>",
+<div class=\"why\">{}</div><div class=\"foot\">{}</div>{power}{detail}</div>",
             escape(c.source.name.as_deref().unwrap_or(&c.source.id)),
             escape(&why),
             escape(&last)
@@ -332,6 +412,7 @@ Refreshes every {REFRESH_S} s. <a href=\"/\">Detailed dashboard</a></p></main></
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::db::Power;
     use crate::db::Score;
 
     const NOW: i64 = 1_800_000_000_000_000;
@@ -458,6 +539,39 @@ mod tests {
         assert!(h.contains("Último alerta há 2 h (pontuação 72)."));
         assert!(h.contains("atualizado há 5 s"));
         assert!(h.contains("Detalhe técnico</summary>fs-kitchen, risk 20.0"));
+    }
+
+    #[test]
+    fn voltage_and_interruptions_show_on_a_sensor() {
+        let s = [source("fs-kitchen", "sensor", Some(NOW))];
+        let l = [latest("fs-kitchen", "risk", 20.0)];
+        let mut c = cards(&s, &l, NOW);
+        let h = render(&c, NOW, Lang::Pt);
+        assert!(h.contains("Sem interrupções nos últimos 30 dias."));
+        assert!(!h.contains("Tensão agora"));
+        c[0].vrms = Some(198.4);
+        c[0].power = vec![
+            Power {
+                kind: "interruption".into(),
+                starts_us: NOW - 7_200_000_000,
+                ends_us: NOW - 7_020_000_000,
+                value: None,
+            },
+            Power {
+                kind: "voltage".into(),
+                starts_us: NOW - 600_000_000,
+                ends_us: NOW - 560_000_000,
+                value: Some(196.0),
+            },
+        ];
+        let h = render(&c, NOW, Lang::Pt);
+        assert!(h.contains("Tensão agora 198 V, fora dos limites (207–253 V)."));
+        assert!(h.contains(
+            "Última interrupção há 2 h, durante 3 min (corte de energia ou da ligação)."
+        ));
+        assert!(h.contains("Última tensão fora dos limites há 10 min (196 V, durante 40 s)."));
+        let h = render(&c, NOW, Lang::En);
+        assert!(h.contains("Last interruption 2 h ago, for 3 min (power or connection cut)."));
     }
 
     #[test]

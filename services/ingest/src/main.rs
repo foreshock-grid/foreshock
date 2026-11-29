@@ -1,6 +1,7 @@
 use anyhow::{bail, Result};
 use clap::Parser;
 use foreshock_ingest::message::{parse_topic, Cycles, SeqTracker, Status, Topic, TOPIC_PREFIX};
+use foreshock_ingest::power::Watch;
 use foreshock_ingest::store::Store;
 use rumqttc::{AsyncClient, Event, MqttOptions, Packet, Publish, QoS};
 use std::collections::HashMap;
@@ -35,6 +36,7 @@ enum Outcome {
 struct Ingest {
     store: Store,
     seq: HashMap<String, SeqTracker>,
+    power: HashMap<String, Watch>,
 }
 
 impl Ingest {
@@ -60,7 +62,19 @@ impl Ingest {
                 if lost > 0 {
                     eprintln!("{sensor}: {lost} batch(es) lost before seq {}", c.seq);
                 }
-                self.store.write_cycles(sensor, &c).await?;
+                let watch = self.power.entry(sensor.to_owned()).or_default();
+                if !watch.is_seeded() {
+                    watch.seed(self.store.last_sample_us(sensor).await?);
+                }
+                let events = watch.feed(&c);
+                for e in &events {
+                    eprintln!(
+                        "{sensor}: {} {:.1} s",
+                        e.kind.as_str(),
+                        (e.ends_us - e.starts_us) as f64 / 1e6
+                    );
+                }
+                self.store.write_cycles(sensor, &c, &events).await?;
             }
             Topic::Status(sensor) => {
                 let s = match Status::parse(&p.payload) {
@@ -92,6 +106,7 @@ async fn main() -> Result<()> {
     let mut ingest = Ingest {
         store: Store::connect(&a.db).await?,
         seq: HashMap::new(),
+        power: HashMap::new(),
     };
 
     let mut opts = MqttOptions::new(&a.client_id, &a.mqtt_host, a.mqtt_port);

@@ -114,6 +114,7 @@ async fn status(
         if !models.is_empty() {
             c.last_alert = db.last_alert(&c.source.id, &models).await?;
         }
+        (c.vrms, c.power) = db.power(&c.source.id).await?;
     }
     let lang = status::Lang::pick(
         q.lang.as_deref(),

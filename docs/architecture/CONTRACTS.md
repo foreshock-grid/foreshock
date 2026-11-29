@@ -59,11 +59,13 @@ PostgreSQL with TimescaleDB; the schema is [`infra/db/001_schema.sql`](../../inf
 | `samples` | measurement: time, frequency, voltage, quality | ingest, loaders | engine, dashboard |
 | `scores` | engine result for one source, model and window | engine | dashboard |
 | `events` | labelled period for evaluation | data (KuroTori21) | engine evaluation |
+| `power_events` | interruption or voltage excursion seen at a sensor ([`004_power.sql`](../../infra/db/004_power.sql)) | ingest | status page |
 
 - A source id is the sensor id (`fs-001`) or `<dataset>:<site>` for public data (`energy-charts:DE-Freiburg`). `kind` says which; `simulation` marks simulated data, which is always labelled as such.
 - `samples` holds every rate: 50 Hz sensor cycles and 1 s public data. `rate_hz` in `sources` says which. A missing value in a dataset is a row with `hz` NULL.
 - Loads are idempotent: `(source, time)` is the key of `samples`, and writers use `ON CONFLICT DO NOTHING`.
 - `scores` are written as described in section 4.
+- `power_events`: `kind` `interruption` is a gap of more than 10 s between two samples of a sensor (power or connection cut; the data cannot tell which), from the last sample before to the first after; `voltage` is RMS voltage outside 207–253 V (230 V ± 10 %, the EN 50160 band) for at least 1 s, with `value` the furthest voltage. Key `(source, kind, starts)`, written in the same transaction as the samples that close the event.
 
 ## 3. Engine input (database → engine), v1
 

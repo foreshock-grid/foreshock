@@ -1,16 +1,18 @@
 use foreshock_ingest::message::{Cycles, Status};
+use foreshock_ingest::power::{Kind, PowerEvent};
 use foreshock_ingest::store::Store;
 use tokio_postgres::NoTls;
 
 #[tokio::test]
-#[ignore = "needs a database with infra/db/001_schema.sql: set FORESHOCK_TEST_DB"]
+#[ignore = "needs a database with infra/db/*.sql: set FORESHOCK_TEST_DB"]
 async fn cycles_and_status_are_stored_once() {
     let url = std::env::var("FORESHOCK_TEST_DB").expect("FORESHOCK_TEST_DB");
     let (check, conn) = tokio_postgres::connect(&url, NoTls).await.unwrap();
     tokio::spawn(conn);
     check
         .batch_execute(
-            "DELETE FROM samples WHERE source = 'test-001'; \
+            "DELETE FROM power_events WHERE source = 'test-001'; \
+             DELETE FROM samples WHERE source = 'test-001'; \
              DELETE FROM sources WHERE id = 'test-001'",
         )
         .await
@@ -21,8 +23,28 @@ async fn cycles_and_status_are_stored_once() {
         br#"{"seq":1,"t_us":[1745836380000000,1745836380020001],"hz":[49.98,50.02],"vrms":[231.5,231.0],"q":[0,2]}"#,
     )
     .unwrap();
-    assert_eq!(store.write_cycles("test-001", &c).await.unwrap(), 2);
-    assert_eq!(store.write_cycles("test-001", &c).await.unwrap(), 0);
+    let cut = [PowerEvent {
+        kind: Kind::Interruption,
+        starts_us: 1745836300000000,
+        ends_us: 1745836380000000,
+        value: None,
+    }];
+    assert_eq!(store.last_sample_us("test-001").await.unwrap(), None);
+    assert_eq!(store.write_cycles("test-001", &c, &cut).await.unwrap(), 2);
+    assert_eq!(store.write_cycles("test-001", &c, &cut).await.unwrap(), 0);
+    assert_eq!(
+        store.last_sample_us("test-001").await.unwrap(),
+        Some(1745836380020001)
+    );
+    let cuts: i64 = check
+        .query_one(
+            "SELECT count(*) FROM power_events WHERE source = 'test-001' AND kind = 'interruption'",
+            &[],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(cuts, 1);
     store
         .write_status(
             "test-001",

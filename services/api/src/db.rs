@@ -15,6 +15,15 @@ const LAST_ALERT: &str = "SELECT (extract(epoch FROM time) * 1000000)::bigint, s
      WHERE source = $1 AND model = ANY($2) AND score >= 60 AND time > now() - interval '30 days' \
      ORDER BY time DESC LIMIT 1";
 
+const LAST_POWER: &str = "SELECT DISTINCT ON (kind) kind, \
+     (extract(epoch FROM starts) * 1000000)::bigint, (extract(epoch FROM ends) * 1000000)::bigint, value \
+     FROM power_events WHERE source = $1 AND ends > now() - interval '30 days' \
+     ORDER BY kind, starts DESC";
+
+const LAST_VRMS: &str = "SELECT vrms FROM samples \
+     WHERE source = $1 AND time > now() - interval '2 minutes' AND vrms IS NOT NULL \
+     ORDER BY time DESC LIMIT 1";
+
 const SAMPLES: &str =
     "SELECT (floor((extract(epoch FROM time) * 1000000)::float8 / $4) * $4)::bigint AS b, \
      avg(hz), avg(vrms)::float8 \
@@ -96,6 +105,14 @@ pub struct Score {
     pub score: f32,
     pub reason: String,
     pub modes: serde_json::Value,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Power {
+    pub kind: String,
+    pub starts_us: i64,
+    pub ends_us: i64,
+    pub value: Option<f32>,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -270,6 +287,26 @@ impl Db {
             .query_opt(LAST_ALERT, &[&source, &models])
             .await?;
         Ok(row.map(|r| (r.get(0), r.get(1))))
+    }
+
+    pub async fn power(&self, source: &str) -> Result<(Option<f32>, Vec<Power>)> {
+        let client = self.client().await?;
+        let vrms = client
+            .query_opt(LAST_VRMS, &[&source])
+            .await?
+            .map(|r| r.get(0));
+        let rows = client.query(LAST_POWER, &[&source]).await?;
+        Ok((
+            vrms,
+            rows.iter()
+                .map(|r| Power {
+                    kind: r.get(0),
+                    starts_us: r.get(1),
+                    ends_us: r.get(2),
+                    value: r.get(3),
+                })
+                .collect(),
+        ))
     }
 
     pub async fn events(&self) -> Result<Vec<Event>> {
