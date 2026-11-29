@@ -32,6 +32,7 @@ The engine reads one source from the database, cuts it into sliding windows on a
 - **Pluggable models.** A model is one trait method from window to score, reason and modes; `band-power` is the baseline, `prony` estimates oscillation modes with their damping.
 - **Explained scores.** Every score carries a one-sentence reason for the dashboard.
 - **Rerunnable.** Scores are keyed by source, model, window length and time; a rerun replaces them.
+- **Measured against labels.** `foreshock-evaluate` turns the stored scores and the labelled `events` into detections, lead time and false alarms per month for each threshold.
 
 ## Results
 
@@ -62,6 +63,24 @@ cargo run --release -p foreshock-engine -- --source energy-charts:DE-Freiburg --
 | `--model` | `band-power` | model to run: `band-power` or `prony` |
 | `--db` | `FORESHOCK_DB` or the local stack | database connection |
 
+### Evaluation
+
+Once the engine has scored the range of every labelled period in `events` ([contract](../../docs/architecture/CONTRACTS.md#5-evaluation-set-data--engine-v1)):
+
+```bash
+cargo run --release -p foreshock-engine --bin foreshock-evaluate -- --model band-power --threshold 20,50,60 --detail
+```
+
+Each event is evaluated on every source with scores in its range; a score's time is its window's end. For an `instability` event, the first window at or above the threshold that ends before the event's end is the alarm, and the lead time runs from that window's end to the event's end; a source with no such window is a miss. An alarm already raised by the first window is flagged in `--detail`, because its lead depends on where the event was labelled to start. For a `normal` event, every rise to or above the threshold is one false alarm (a first window already above counts as one), counted per 30 days of scored time: the part of the event covered by the scored windows, so gaps without scores do not count. Sources with samples but no scores in an event's range, and events with no samples at all, are listed and left out. Overlapping events are reported, since their shared windows count in both.
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `--model` | `band-power` | model whose scores are evaluated |
+| `--window-s` | `600` | window length of those scores |
+| `--threshold` | `10,20,…,90` | comma-separated thresholds, one summary row each |
+| `--detail` | off | one line per event and source under each row |
+| `--db` | `FORESHOCK_DB` or the local stack | database connection |
+
 ## How it works
 
 1. Reads the samples of the source once, from the first window start to the last window end, plus `--max-gap-s` on each side.
@@ -88,4 +107,7 @@ A new model implements `Model` in `src/model.rs` and is added to the `--model` m
 | `src/prony.rs` | mode estimator: autoregressive fit, polynomial roots, damping |
 | `src/store.rs` | database reads and score writes |
 | `src/main.rs` | command line and window loop |
+| `src/evaluate.rs` | alarms, lead time and false-alarm rate, unit-tested |
+| `src/bin/evaluate.rs` | `foreshock-evaluate` command line |
+| `src/time.rs` | UTC formatting |
 | `tests/store.rs` | database test |

@@ -1,3 +1,4 @@
+use crate::evaluate::Point;
 use crate::model::Assessment;
 use crate::window::Sample;
 use anyhow::{Context, Result};
@@ -17,6 +18,28 @@ const UPSERT_SCORE: &str =
      VALUES ('epoch'::timestamptz + $1 * interval '1 microsecond', $2, $3, $4, $5, $6, $7) \
      ON CONFLICT (source, model, window_s, time) DO UPDATE SET \
      score = EXCLUDED.score, reason = EXCLUDED.reason, modes = EXCLUDED.modes";
+
+const EVENTS: &str = "SELECT id, label, (extract(epoch FROM starts) * 1000000)::bigint, \
+     (extract(epoch FROM ends) * 1000000)::bigint FROM events ORDER BY starts, id";
+
+const EVENT_SCORES: &str = "SELECT source, (extract(epoch FROM time) * 1000000)::bigint, score \
+     FROM scores \
+     WHERE model = $1 AND window_s = $2 \
+     AND time >= 'epoch'::timestamptz + $3 * interval '1 microsecond' \
+     AND time <= 'epoch'::timestamptz + $4 * interval '1 microsecond' \
+     ORDER BY source, time";
+
+const SAMPLED: &str = "SELECT DISTINCT source FROM samples \
+     WHERE time >= 'epoch'::timestamptz + $1 * interval '1 microsecond' \
+     AND time <= 'epoch'::timestamptz + $2 * interval '1 microsecond' \
+     ORDER BY source";
+
+pub struct Event {
+    pub id: String,
+    pub label: String,
+    pub starts_us: i64,
+    pub ends_us: i64,
+}
 
 pub struct Store {
     client: Client,
@@ -66,6 +89,56 @@ impl Store {
                 t_us: r.get(0),
                 hz: r.get(1),
                 vrms: r.get(2),
+            })
+            .collect())
+    }
+
+    pub async fn events(&self) -> Result<Vec<Event>> {
+        let rows = self.client.query(EVENTS, &[]).await?;
+        Ok(rows
+            .iter()
+            .map(|r| Event {
+                id: r.get(0),
+                label: r.get(1),
+                starts_us: r.get(2),
+                ends_us: r.get(3),
+            })
+            .collect())
+    }
+
+    pub async fn sampled_sources(&self, from_us: i64, to_us: i64) -> Result<Vec<String>> {
+        let rows = self
+            .client
+            .query(SAMPLED, &[&(from_us as f64), &(to_us as f64)])
+            .await?;
+        Ok(rows.iter().map(|r| r.get(0)).collect())
+    }
+
+    pub async fn event_scores(
+        &self,
+        model: &str,
+        window_s: u32,
+        from_us: i64,
+        to_us: i64,
+    ) -> Result<Vec<(String, Point)>> {
+        let window_s = i32::try_from(window_s)?;
+        let rows = self
+            .client
+            .query(
+                EVENT_SCORES,
+                &[&model, &window_s, &(from_us as f64), &(to_us as f64)],
+            )
+            .await?;
+        Ok(rows
+            .iter()
+            .map(|r| {
+                (
+                    r.get(0),
+                    Point {
+                        t_us: r.get(1),
+                        score: r.get(2),
+                    },
+                )
             })
             .collect())
     }

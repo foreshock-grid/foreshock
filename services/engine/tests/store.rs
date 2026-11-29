@@ -71,4 +71,46 @@ async fn reads_samples_and_replaces_scores() {
     assert_eq!(rows[0].get::<_, &str>(1), "second");
     assert_eq!(rows[0].get::<_, &str>(2), "0.03");
     assert_eq!(rows[0].get::<_, i64>(3), 1009);
+
+    check
+        .batch_execute(
+            "DELETE FROM events WHERE id = 'test:engine'; \
+             INSERT INTO events VALUES ('test:engine', 'normal', to_timestamp(1005), \
+             to_timestamp(1009), 'test', 'test')",
+        )
+        .await
+        .unwrap();
+    let events = store.events().await.unwrap();
+    let e = events.iter().find(|e| e.id == "test:engine").unwrap();
+    assert_eq!(
+        (e.label.as_str(), e.starts_us, e.ends_us),
+        ("normal", 1_005_000_000, 1_009_000_000)
+    );
+    let hits = store
+        .event_scores("test", 600, e.starts_us, e.ends_us)
+        .await
+        .unwrap();
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].0, "test:engine");
+    assert_eq!((hits[0].1.t_us, hits[0].1.score), (1_009_000_000, 80.0));
+    assert!(store
+        .event_scores("test", 300, e.starts_us, e.ends_us)
+        .await
+        .unwrap()
+        .is_empty());
+    assert!(store
+        .sampled_sources(e.starts_us, e.ends_us)
+        .await
+        .unwrap()
+        .contains(&"test:engine".to_owned()));
+
+    check
+        .batch_execute(
+            "DELETE FROM events WHERE id = 'test:engine'; \
+             DELETE FROM scores WHERE source = 'test:engine'; \
+             DELETE FROM samples WHERE source = 'test:engine'; \
+             DELETE FROM sources WHERE id = 'test:engine'",
+        )
+        .await
+        .unwrap();
 }
