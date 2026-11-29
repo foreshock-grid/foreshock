@@ -105,13 +105,18 @@ export function App() {
   useEffect(() => {
     if (!live) return;
     const tick = () => {
+      if (document.hidden) return;
       const r = liveRange();
       setFrom(r.from);
       setTo(r.to);
     };
     tick();
     const id = setInterval(tick, LIVE_REFRESH_MS);
-    return () => clearInterval(id);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, [live]);
 
   const range = useMemo(() => {
