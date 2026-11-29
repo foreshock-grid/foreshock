@@ -4,7 +4,7 @@ use crate::window::Window;
 use std::f64::consts::PI;
 
 pub struct Prony {
-    pub order: usize,
+    pub order_per_hz: f64,
     pub fit_rate_hz: f64,
     pub band: (f64, f64),
     pub alert_damping: f64,
@@ -14,8 +14,8 @@ pub struct Prony {
 impl Default for Prony {
     fn default() -> Self {
         Self {
-            order: 12,
-            fit_rate_hz: 5.0,
+            order_per_hz: 12.0,
+            fit_rate_hz: 2.0,
             band: (0.1, 1.0),
             alert_damping: 0.05,
             max_damping: 0.15,
@@ -180,6 +180,12 @@ pub fn modes(y: &[f64], rate_hz: f64, order: usize, band: (f64, f64)) -> Vec<Mod
     out
 }
 
+impl Prony {
+    pub fn order(&self, rate_hz: f64) -> usize {
+        ((self.order_per_hz * rate_hz).round() as usize).max(4)
+    }
+}
+
 impl Model for Prony {
     fn name(&self) -> &'static str {
         "prony"
@@ -189,7 +195,7 @@ impl Model for Prony {
         let factor = ((w.rate_hz / self.fit_rate_hz).floor() as usize).max(1);
         let rate = w.rate_hz / factor as f64;
         let band = (self.band.0, self.band.1.min(0.45 * rate));
-        let found: Vec<Mode> = modes(&decimate(&w.hz, factor), rate, self.order, band)
+        let found: Vec<Mode> = modes(&decimate(&w.hz, factor), rate, self.order(rate), band)
             .into_iter()
             .filter(|m| m.damping <= self.max_damping)
             .collect();
