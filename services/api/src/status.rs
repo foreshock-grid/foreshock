@@ -186,6 +186,13 @@ fn power_lines(lang: Lang, now_us: i64, c: &Card) -> Vec<String> {
 
 pub fn ago(lang: Lang, now_us: i64, t_us: i64) -> String {
     let s = (now_us - t_us).max(0) / 1_000_000;
+    if s < 10 {
+        return match lang {
+            Lang::En => "just now",
+            Lang::Pt => "agora mesmo",
+        }
+        .to_owned();
+    }
     let (n, unit) = match s {
         0..60 => (s, "s"),
         60..3600 => (s / 60, "min"),
@@ -609,7 +616,7 @@ mod tests {
         assert!(h.contains("mode damping &lt;risk&gt;"));
         assert!(!h.contains("<risk>"));
         assert!(h.contains("simulation</span>"));
-        assert!(h.contains("updated 5 s ago"));
+        assert!(h.contains("updated just now"));
         assert!(h.contains("No alert in the last 30 days."));
         assert!(!h.contains("<script"));
     }
@@ -660,7 +667,7 @@ mod tests {
         assert!(h.contains(">Cozinha &lt;1&gt;<"));
         assert!(h.contains("Sem sinais de instabilidade."));
         assert!(h.contains("Último alerta há 2 h (pontuação 72)."));
-        assert!(h.contains("atualizado há 5 s"));
+        assert!(h.contains("atualizado agora mesmo"));
         assert!(h.contains("Detalhe técnico</summary>fs-kitchen, risk 20.0"));
     }
 
@@ -726,6 +733,9 @@ mod tests {
         let h = render(&c, NOW, Lang::Pt, Profile::Business);
         assert!(h.contains("Confirmado por Ana &lt;b&gt; há 5 min."));
         assert!(!h.contains("/status/ack"));
+        c[0].ack = Some(("Ana".into(), NOW - 2_000_000));
+        let h = render(&c, NOW, Lang::Pt, Profile::Business);
+        assert!(h.contains("Confirmado por Ana agora mesmo."));
         let page = ack_page(&s[0], Lang::En);
         assert!(page.contains("name=\"source\" value=\"fs-kitchen\""));
         assert!(!page.contains("http-equiv"));
@@ -752,6 +762,7 @@ mod tests {
         assert_eq!(ago(Lang::En, NOW, NOW - 180_000_000), "3 min ago");
         assert_eq!(ago(Lang::Pt, NOW, NOW - 7_200_000_000), "há 2 h");
         assert_eq!(ago(Lang::Pt, NOW, NOW - 345_600_000_000), "há 4 dias");
-        assert_eq!(ago(Lang::En, NOW, NOW + 5_000_000), "0 s ago");
+        assert_eq!(ago(Lang::En, NOW, NOW + 5_000_000), "just now");
+        assert_eq!(ago(Lang::Pt, NOW, NOW - 9_000_000), "agora mesmo");
     }
 }
