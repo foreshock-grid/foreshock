@@ -29,6 +29,7 @@ A small HTTP server over the TimescaleDB schema. It implements the [dashboard AP
 - **Contract errors.** An unknown source is `404`, a bad time or reversed range is `400`; database errors are logged and returned as `500` without details.
 - **Status page without JavaScript.** `/status` is HTML rendered on the box (about 3.2 kB, 1.2 kB compressed) that reloads itself every 10 s: one card per sensor with its latest score, normal or instability at 60 or more, a one-sentence reason and how long ago it was updated, when it last alerted in the past 30 days, the voltage now and the last interruption (power cut or lost connection, when the sensor's batch counter tells) and voltage excursion; a sensor not heard from for 2 minutes shows "no data" and is named under the headline, alerts come first and silent sensors next and a simulated source is labelled simulation. It uses the same alert rule as the dashboard (only `-confirmed` scores when a sensor has them), so it opens fast on any phone joined to the box. In the default `business` profile a card in alert links to a form where a person records their name (`POST /status/ack`, stored in `acks`, cross-site posts refused); the card then shows who acknowledged it and when, until the next alert. With `--profile home` it shows only the states and plain sentences, without scores or acknowledgement.
 - **Portuguese or English, friendly names.** The page follows the phone's language (Portuguese for `pt`, English otherwise; `?lang=pt` or `?lang=en` forces one) and shows a sensor's `name`, such as "Kitchen", instead of its id when one is set; the technical reason stays in English under a fold.
+- **Phone notifications.** With `--ntfy-url` the server checks the same cards every 10 s and pushes a message to an [ntfy](https://ntfy.sh) topic (public server or self-hosted) when something starts: an alert, a power cut, a data gap with the sensor still on, a voltage excursion, or a sensor going silent. The first check after a start only records what is there, so a restart sends nothing old. By default a `home` hears about power cuts (and gaps the counter cannot tell from one) and voltage, a `business` about all five; `--notify` overrides the list.
 - **One binary.** `--dashboard` serves the built single-page app with an `index.html` fallback, so the demo needs no other web server.
 
 ## Usage
@@ -39,6 +40,10 @@ A small HTTP server over the TimescaleDB schema. It implements the [dashboard AP
 | `--dashboard` | | built dashboard to serve at `/` |
 | `--db` | `FORESHOCK_DB` or the local stack | database connection |
 | `--profile` | `FORESHOCK_PROFILE` or `business` | `/status` for a `home` (no scores, technical detail or dashboard link) or a `business` |
+| `--ntfy-url` | `FORESHOCK_NTFY_URL`, off when unset | ntfy topic URL, e.g. `https://ntfy.sh/<topic>`; on the public server the topic name is the only secret, so pick a long random one |
+| `--ntfy-token` | `FORESHOCK_NTFY_TOKEN` | access token for a protected topic |
+| `--notify` | `FORESHOCK_NOTIFY` or the profile's list | comma list of `instability`, `power`, `voltage`, `gap`, `silent` |
+| `--notify-lang` | `FORESHOCK_NOTIFY_LANG` or `en` | `en` or `pt` for the messages |
 
 `/status` is for people, not programs. To name a sensor: `psql -d foreshock -c "UPDATE sources SET name = 'Kitchen' WHERE id = 'fs-kitchen'"` (1 to 40 characters).
 The JSON routes and fields are in the [contract](../../docs/architecture/CONTRACTS.md#6-dashboard-api-database--dashboard-v1).

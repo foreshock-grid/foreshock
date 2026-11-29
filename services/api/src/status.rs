@@ -42,6 +42,17 @@ pub enum Profile {
     Business,
 }
 
+impl std::str::FromStr for Lang {
+    type Err = String;
+    fn from_str(s: &str) -> Result<Self, String> {
+        match s {
+            "en" => Ok(Lang::En),
+            "pt" => Ok(Lang::Pt),
+            other => Err(format!("unknown language {other}; use en or pt")),
+        }
+    }
+}
+
 impl std::str::FromStr for Profile {
     type Err = String;
     fn from_str(s: &str) -> Result<Self, String> {
@@ -120,7 +131,7 @@ pub fn cards<'a>(sources: &'a [Source], latest: &'a [Latest], now_us: i64) -> Ve
     out
 }
 
-fn span(lang: Lang, us: i64) -> String {
+pub fn span(lang: Lang, us: i64) -> String {
     let s = us.max(0) / 1_000_000;
     let (n, unit) = match s {
         0..60 => (s, "s"),
@@ -221,7 +232,7 @@ pub fn ago(lang: Lang, now_us: i64, t_us: i64) -> String {
     }
 }
 
-fn plain(lang: Lang, t: &Latest) -> &'static str {
+pub fn plain(lang: Lang, t: &Latest) -> &'static str {
     let r = &t.score.reason;
     let m = t.score.model.trim_end_matches("-confirmed");
     let (voltage, damping, band, other) = match lang {

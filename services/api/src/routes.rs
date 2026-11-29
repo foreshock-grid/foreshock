@@ -99,19 +99,20 @@ pub struct StatusQuery {
     lang: Option<String>,
 }
 
-async fn status(
-    State(db): State<Arc<Db>>,
-    Extension(profile): Extension<status::Profile>,
-    Query(q): Query<StatusQuery>,
-    headers: HeaderMap,
-) -> std::result::Result<Html<String>, ApiError> {
-    let (sources, latest) = (db.sources().await?, db.latest().await?);
-    let now_us = std::time::SystemTime::now()
+pub fn now_us() -> i64 {
+    std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_micros() as i64);
-    let mut cards = status::cards(&sources, &latest, now_us);
-    for c in &mut cards {
-        let models: Vec<String> = status::considered(&latest, &c.source.id)
+        .map_or(0, |d| d.as_micros() as i64)
+}
+
+pub async fn fill(
+    db: &Db,
+    profile: status::Profile,
+    latest: &[Latest],
+    cards: &mut [status::Card<'_>],
+) -> anyhow::Result<()> {
+    for c in cards {
+        let models: Vec<String> = status::considered(latest, &c.source.id)
             .iter()
             .map(|l| l.score.model.clone())
             .collect();
@@ -120,7 +121,7 @@ async fn status(
         }
         (c.vrms, c.power) = db.power(&c.source.id).await?;
         if profile == status::Profile::Business && c.state == status::State::Alert {
-            let alerting: Vec<String> = status::considered(&latest, &c.source.id)
+            let alerting: Vec<String> = status::considered(latest, &c.source.id)
                 .iter()
                 .filter(|l| l.score.score >= status::ALERT_AT)
                 .map(|l| l.score.model.clone())
@@ -128,6 +129,19 @@ async fn status(
             c.ack = db.last_ack(&c.source.id, &alerting).await?;
         }
     }
+    Ok(())
+}
+
+async fn status(
+    State(db): State<Arc<Db>>,
+    Extension(profile): Extension<status::Profile>,
+    Query(q): Query<StatusQuery>,
+    headers: HeaderMap,
+) -> std::result::Result<Html<String>, ApiError> {
+    let (sources, latest) = (db.sources().await?, db.latest().await?);
+    let now_us = now_us();
+    let mut cards = status::cards(&sources, &latest, now_us);
+    fill(&db, profile, &latest, &mut cards).await?;
     let lang = status::Lang::pick(
         q.lang.as_deref(),
         headers
