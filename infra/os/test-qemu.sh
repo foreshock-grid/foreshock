@@ -19,7 +19,7 @@ trap finish EXIT
 [ -x "$sim" ] || (cd "$repo" && cargo build --release -p sensor-sim)
 
 root=$images/rootfs.ext4
-size=$(( $(stat -c %s "$root") / 1048576 ))
+size=$(( $(stat -L -c %s "$root") / 1048576 ))
 truncate -s $(( size + 1 + 512 ))M "$tmp/disk.img"
 printf 'start=2048, size=%dMiB, type=83\n' "$size" | sfdisk -q "$tmp/disk.img"
 dd if="$root" of="$tmp/disk.img" bs=1M seek=1 conv=notrunc status=none
