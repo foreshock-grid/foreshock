@@ -4,6 +4,7 @@ use std::fmt::Write;
 pub const ALERT_AT: f32 = 60.0;
 pub const STALE_US: i64 = 120_000_000;
 pub const REFRESH_S: u32 = 10;
+pub const ALERT_DAYS: i64 = 30;
 
 #[derive(Debug, PartialEq)]
 pub enum State {
@@ -13,22 +14,55 @@ pub enum State {
     Waiting,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Lang {
+    En,
+    Pt,
+}
+
+impl Lang {
+    pub fn pick(query: Option<&str>, accept_language: Option<&str>) -> Lang {
+        let pt = |s: &str| s.trim().to_ascii_lowercase().starts_with("pt");
+        match query {
+            Some(q) if pt(q) => Lang::Pt,
+            Some(q) if q.trim().eq_ignore_ascii_case("en") => Lang::En,
+            _ => match accept_language.and_then(|a| a.split(',').next()) {
+                Some(first) if pt(first) => Lang::Pt,
+                _ => Lang::En,
+            },
+        }
+    }
+}
+
 pub struct Card<'a> {
     pub source: &'a Source,
     pub top: Option<&'a Latest>,
     pub state: State,
+    pub last_alert: Option<(i64, f32)>,
 }
 
-pub fn top<'a>(latest: &'a [Latest], source: &str) -> Option<&'a Latest> {
+pub fn considered<'a>(latest: &'a [Latest], source: &str) -> Vec<&'a Latest> {
     let own: Vec<&Latest> = latest.iter().filter(|l| l.source == source).collect();
     let confirmed: Vec<&Latest> = own
         .iter()
         .copied()
         .filter(|l| l.score.model.ends_with("-confirmed"))
         .collect();
-    let pick = if confirmed.is_empty() { own } else { confirmed };
-    pick.into_iter()
-        .reduce(|a, l| if a.score.score >= l.score.score { a } else { l })
+    if confirmed.is_empty() {
+        own
+    } else {
+        confirmed
+    }
+}
+
+pub fn top<'a>(latest: &'a [Latest], source: &str) -> Option<&'a Latest> {
+    considered(latest, source).into_iter().reduce(|a, l| {
+        if a.score.score >= l.score.score {
+            a
+        } else {
+            l
+        }
+    })
 }
 
 pub fn cards<'a>(sources: &'a [Source], latest: &'a [Latest], now_us: i64) -> Vec<Card<'a>> {
@@ -45,20 +79,57 @@ pub fn cards<'a>(sources: &'a [Source], latest: &'a [Latest], now_us: i64) -> Ve
                 Some(t) if t.score.score >= ALERT_AT => State::Alert,
                 Some(_) => State::Normal,
             };
-            Card { source, top, state }
+            Card {
+                source,
+                top,
+                state,
+                last_alert: None,
+            }
         })
         .collect::<Vec<_>>();
     out.sort_by_key(|c| c.state != State::Alert);
     out
 }
 
-pub fn ago(now_us: i64, t_us: i64) -> String {
+pub fn ago(lang: Lang, now_us: i64, t_us: i64) -> String {
     let s = (now_us - t_us).max(0) / 1_000_000;
-    match s {
-        0..60 => format!("{s} s ago"),
-        60..3600 => format!("{} min ago", s / 60),
-        3600..172_800 => format!("{} h ago", s / 3600),
-        _ => format!("{} days ago", s / 86_400),
+    let (n, unit) = match s {
+        0..60 => (s, "s"),
+        60..3600 => (s / 60, "min"),
+        3600..172_800 => (s / 3600, "h"),
+        _ => (s / 86_400, if lang == Lang::Pt { "dias" } else { "days" }),
+    };
+    match lang {
+        Lang::En => format!("{n} {unit} ago"),
+        Lang::Pt => format!("há {n} {unit}"),
+    }
+}
+
+fn plain(lang: Lang, t: &Latest) -> &'static str {
+    let r = &t.score.reason;
+    let m = t.score.model.trim_end_matches("-confirmed");
+    let (voltage, damping, band, other) = match lang {
+        Lang::En => (
+            "Voltage far from 230 V.",
+            "Slow grid oscillation that is dying out too slowly.",
+            "Slow grid oscillation stronger than usual.",
+            "Score above the alert level.",
+        ),
+        Lang::Pt => (
+            "Tensão longe dos 230 V.",
+            "Oscilação lenta da rede que se atenua demasiado devagar.",
+            "Oscilação lenta da rede mais forte do que o habitual.",
+            "Pontuação acima do nível de alerta.",
+        ),
+    };
+    if m == "voltage" || r.contains("raised mostly by voltage") {
+        voltage
+    } else if m == "prony" || r.contains("raised mostly by mode damping") {
+        damping
+    } else if m == "band-power" || r.contains("raised mostly by band power") {
+        band
+    } else {
+        other
     }
 }
 
@@ -84,107 +155,177 @@ h1{font-size:22px;margin:0 0 12px}\
 .card{background:#161b22;border-radius:12px;padding:14px 16px;margin-bottom:10px;border-left:6px solid #8b949e}\
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}\
 .name{font-weight:600}.score{font-size:28px;font-weight:700}\
-.why,.foot,.tag{color:#8b949e;font-size:14px}.why{margin-top:6px}\
+.why{margin-top:6px}.foot,.tag,details{color:#8b949e;font-size:14px}details{margin-top:6px}\
 .tag{border:1px solid #8b949e;border-radius:6px;padding:0 6px;margin-left:6px}\
 .Normal{border-color:#3fb950}.Alert{border-color:#f85149}\
 .banner.Normal{background:#12361f}.banner.Alert{background:#4a1714}.banner.Silent,.banner.Waiting{background:#161b22}\
 a{color:#58a6ff}";
 
-pub fn render(cards: &[Card], now_us: i64) -> String {
+pub fn render(cards: &[Card], now_us: i64, lang: Lang) -> String {
+    let pt = lang == Lang::Pt;
     let alerts = cards.iter().filter(|c| c.state == State::Alert).count();
     let simulated = cards
         .iter()
         .filter(|c| c.state == State::Alert && c.source.kind == "simulation")
         .count();
     let silent = cards.iter().filter(|c| c.state == State::Silent).count();
+    let sim_word = if pt { "simulação" } else { "simulation" };
     let (class, headline) = if cards.is_empty() {
-        ("Waiting", "No sensors yet".to_owned())
+        (
+            "Waiting",
+            if pt {
+                "Ainda sem sensores"
+            } else {
+                "No sensors yet"
+            }
+            .to_owned(),
+        )
     } else if alerts > 0 {
+        let sim = if simulated == alerts {
+            format!(" ({sim_word})")
+        } else {
+            String::new()
+        };
+        let n = cards.len();
         (
             "Alert",
-            format!(
-                "Instability detected on {alerts} of {} sensor(s){}",
-                cards.len(),
-                if simulated == alerts {
-                    " (simulation)"
-                } else {
-                    ""
-                }
-            ),
+            if pt {
+                format!("Instabilidade detetada em {alerts} de {n} sensor(es){sim}")
+            } else {
+                format!("Instability detected on {alerts} of {n} sensor(s){sim}")
+            },
         )
     } else if silent == cards.len() {
-        ("Silent", "No sensor is sending data".to_owned())
+        (
+            "Silent",
+            if pt {
+                "Nenhum sensor está a enviar dados"
+            } else {
+                "No sensor is sending data"
+            }
+            .to_owned(),
+        )
     } else {
-        ("Normal", "Grid normal".to_owned())
+        (
+            "Normal",
+            if pt { "Rede normal" } else { "Grid normal" }.to_owned(),
+        )
     };
-    let mut h = String::with_capacity(2048);
+    let mut h = String::with_capacity(4096);
     let _ = write!(
         h,
-        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
+        "<!doctype html><html lang=\"{}\"><head><meta charset=\"utf-8\">\
 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
 <meta http-equiv=\"refresh\" content=\"{REFRESH_S}\"><title>Foreshock: {}</title>\
 <style>{STYLE}</style></head><body><main><h1>Foreshock</h1>\
 <div class=\"banner {class}\">{}</div>",
+        if pt { "pt-PT" } else { "en" },
         escape(&headline),
         escape(&headline)
     );
     for c in cards {
-        let (label, score, why, when) = match (&c.state, c.top) {
-            (State::Silent, _) => (
-                "no data".to_owned(),
-                String::new(),
-                match c.source.last_seen_us {
-                    Some(seen) => format!("Last heard from {}.", ago(now_us, seen)),
-                    None => "Never heard from.".to_owned(),
-                },
-                None,
-            ),
-            (State::Waiting, _) => (
-                "starting".to_owned(),
-                String::new(),
-                "Collecting the first 10 minutes of data.".to_owned(),
-                None,
-            ),
-            (state, Some(t)) => (
-                if *state == State::Alert {
-                    "instability"
-                } else {
-                    "normal"
-                }
-                .to_owned(),
-                format!("{:.0}", t.score.score),
-                t.score.reason.clone(),
-                Some(t.score.t_us),
-            ),
-            (_, None) => unreachable!(),
-        };
         let state = match c.state {
             State::Normal => "Normal",
             State::Alert => "Alert",
             State::Silent => "Silent",
             State::Waiting => "Waiting",
         };
-        let tag = if c.source.kind == "simulation" {
-            "<span class=\"tag\">simulation</span>"
-        } else {
-            ""
+        let label = match (&c.state, pt) {
+            (State::Normal, _) => "normal",
+            (State::Alert, false) => "instability",
+            (State::Alert, true) => "instabilidade",
+            (State::Silent, false) => "no data",
+            (State::Silent, true) => "sem dados",
+            (State::Waiting, false) => "starting",
+            (State::Waiting, true) => "a arrancar",
         };
+        let updated = match (&c.state, c.top) {
+            (State::Normal | State::Alert, Some(t)) => format!(
+                ", {} {}",
+                if pt { "atualizado" } else { "updated" },
+                ago(lang, now_us, t.score.t_us)
+            ),
+            _ => String::new(),
+        };
+        let score = match (&c.state, c.top) {
+            (State::Normal | State::Alert, Some(t)) => format!("{:.0}", t.score.score),
+            _ => String::new(),
+        };
+        let why = match (&c.state, c.top) {
+            (State::Silent, _) => match (c.source.last_seen_us, pt) {
+                (Some(seen), false) => format!("Last heard from {}.", ago(lang, now_us, seen)),
+                (Some(seen), true) => format!("Última comunicação {}.", ago(lang, now_us, seen)),
+                (None, false) => "Never heard from.".to_owned(),
+                (None, true) => "Nunca comunicou.".to_owned(),
+            },
+            (State::Alert, Some(t)) => plain(lang, t).to_owned(),
+            (State::Normal, _) => if pt {
+                "Sem sinais de instabilidade."
+            } else {
+                "No sign of instability."
+            }
+            .to_owned(),
+            _ => if pt {
+                "A recolher os primeiros 10 minutos de dados."
+            } else {
+                "Collecting the first 10 minutes of data."
+            }
+            .to_owned(),
+        };
+        let last = match (&c.state, c.last_alert) {
+            (State::Waiting, _) => String::new(),
+            (_, Some((t, s))) if pt => {
+                format!("Último alerta {} (pontuação {s:.0}).", ago(lang, now_us, t))
+            }
+            (_, Some((t, s))) => format!("Last alert {} (score {s:.0}).", ago(lang, now_us, t)),
+            (_, None) if pt => format!("Sem alertas nos últimos {ALERT_DAYS} dias."),
+            (_, None) => format!("No alert in the last {ALERT_DAYS} days."),
+        };
+        let tag = if c.source.kind == "simulation" {
+            format!("<span class=\"tag\">{sim_word}</span>")
+        } else {
+            String::new()
+        };
+        let detail = c
+            .top
+            .map(|t| {
+                format!(
+                    "<details><summary>{}</summary>{}, {} {:.1}: {}</details>",
+                    if pt {
+                        "Detalhe técnico"
+                    } else {
+                        "Technical detail"
+                    },
+                    escape(&c.source.id),
+                    escape(&t.score.model),
+                    t.score.score,
+                    escape(&t.score.reason)
+                )
+            })
+            .unwrap_or_default();
         let _ = write!(
             h,
             "<div class=\"card {state}\"><div class=\"top\"><span><span class=\"name\">{}</span>{tag}<br>\
-<span class=\"foot\">{label}{}</span></span><span class=\"score\">{score}</span></div>\
-<div class=\"why\">{}</div></div>",
-            escape(&c.source.id),
-            when.map(|t| format!(", updated {}", ago(now_us, t)))
-                .unwrap_or_default(),
-            escape(&why)
+<span class=\"foot\">{label}{updated}</span></span><span class=\"score\">{score}</span></div>\
+<div class=\"why\">{}</div><div class=\"foot\">{}</div>{detail}</div>",
+            escape(c.source.name.as_deref().unwrap_or(&c.source.id)),
+            escape(&why),
+            escape(&last)
         );
     }
-    let _ = write!(
-        h,
-        "<p class=\"foot\">Score 0–100 per sensor; {ALERT_AT:.0} or more is an alert. \
+    let _ = if pt {
+        write!(
+            h,
+            "<p class=\"foot\">Pontuação de 0 a 100 por sensor; {ALERT_AT:.0} ou mais é um alerta. \
+Atualiza a cada {REFRESH_S} s. <a href=\"/\">Painel detalhado</a></p></main></body></html>"
+        )
+    } else {
+        write!(
+            h,
+            "<p class=\"foot\">Score 0–100 per sensor; {ALERT_AT:.0} or more is an alert. \
 Refreshes every {REFRESH_S} s. <a href=\"/\">Detailed dashboard</a></p></main></body></html>"
-    );
+        )
+    };
     h
 }
 
@@ -198,6 +339,7 @@ mod tests {
     fn source(id: &str, kind: &str, last_seen_us: Option<i64>) -> Source {
         Source {
             id: id.into(),
+            name: None,
             kind: kind.into(),
             region: None,
             lat: None,
@@ -216,7 +358,7 @@ mod tests {
                 model: model.into(),
                 window_s: 600,
                 score,
-                reason: format!("{model} <reason>"),
+                reason: format!("raised mostly by mode damping <{model}>"),
                 modes: serde_json::Value::Null,
             },
         }
@@ -231,6 +373,7 @@ mod tests {
             latest("b", "risk", 70.0),
         ];
         assert_eq!(top(&l, "a").unwrap().score.model, "risk-confirmed");
+        assert_eq!(considered(&l, "a").len(), 1);
         assert_eq!(top(&l, "b").unwrap().score.score, 70.0);
         assert!(top(&l, "c").is_none());
     }
@@ -272,13 +415,15 @@ mod tests {
             latest("fs-001", "risk", 64.1),
             latest("fs-sim-001", "risk", 10.0),
         ];
-        let h = render(&cards(&s, &l, NOW), NOW);
+        let h = render(&cards(&s, &l, NOW), NOW, Lang::En);
         assert!(h.contains("Instability detected on 1 of 2 sensor(s)<"));
         assert!(h.contains(">64<"));
-        assert!(h.contains("risk &lt;reason&gt;"));
-        assert!(!h.contains("<reason>"));
+        assert!(h.contains("dying out too slowly"));
+        assert!(h.contains("mode damping &lt;risk&gt;"));
+        assert!(!h.contains("<risk>"));
         assert!(h.contains("simulation</span>"));
         assert!(h.contains("updated 5 s ago"));
+        assert!(h.contains("No alert in the last 30 days."));
         assert!(!h.contains("<script"));
     }
 
@@ -294,20 +439,48 @@ mod tests {
         ];
         let c = cards(&s, &l, NOW);
         assert_eq!(c[0].source.id, "fs-sim-001");
-        assert!(render(&c, NOW).contains("on 1 of 2 sensor(s) (simulation)"));
+        assert!(render(&c, NOW, Lang::En).contains("on 1 of 2 sensor(s) (simulation)"));
+    }
+
+    #[test]
+    fn portuguese_page_with_a_name_and_the_last_alert() {
+        let mut kitchen = source("fs-kitchen", "sensor", Some(NOW));
+        kitchen.name = Some("Cozinha <1>".into());
+        let s = [kitchen];
+        let l = [latest("fs-kitchen", "risk", 20.0)];
+        let mut c = cards(&s, &l, NOW);
+        c[0].last_alert = Some((NOW - 7_200_000_000, 72.4));
+        let h = render(&c, NOW, Lang::Pt);
+        assert!(h.contains("lang=\"pt-PT\""));
+        assert!(h.contains("Rede normal"));
+        assert!(h.contains(">Cozinha &lt;1&gt;<"));
+        assert!(h.contains("Sem sinais de instabilidade."));
+        assert!(h.contains("Último alerta há 2 h (pontuação 72)."));
+        assert!(h.contains("atualizado há 5 s"));
+        assert!(h.contains("Detalhe técnico</summary>fs-kitchen, risk 20.0"));
+    }
+
+    #[test]
+    fn language_follows_the_query_then_the_phone() {
+        assert_eq!(Lang::pick(None, Some("pt-PT,pt;q=0.9,en;q=0.8")), Lang::Pt);
+        assert_eq!(Lang::pick(None, Some("en-GB,pt;q=0.5")), Lang::En);
+        assert_eq!(Lang::pick(Some("en"), Some("pt-BR")), Lang::En);
+        assert_eq!(Lang::pick(Some("pt"), None), Lang::Pt);
+        assert_eq!(Lang::pick(None, None), Lang::En);
     }
 
     #[test]
     fn empty_site_says_so() {
-        let h = render(&[], NOW);
-        assert!(h.contains("No sensors yet"));
+        assert!(render(&[], NOW, Lang::En).contains("No sensors yet"));
+        assert!(render(&[], NOW, Lang::Pt).contains("Ainda sem sensores"));
     }
 
     #[test]
     fn ages_read_naturally() {
-        assert_eq!(ago(NOW, NOW - 42_000_000), "42 s ago");
-        assert_eq!(ago(NOW, NOW - 180_000_000), "3 min ago");
-        assert_eq!(ago(NOW, NOW - 7_200_000_000), "2 h ago");
-        assert_eq!(ago(NOW, NOW + 5_000_000), "0 s ago");
+        assert_eq!(ago(Lang::En, NOW, NOW - 42_000_000), "42 s ago");
+        assert_eq!(ago(Lang::En, NOW, NOW - 180_000_000), "3 min ago");
+        assert_eq!(ago(Lang::Pt, NOW, NOW - 7_200_000_000), "há 2 h");
+        assert_eq!(ago(Lang::Pt, NOW, NOW - 345_600_000_000), "há 4 dias");
+        assert_eq!(ago(Lang::En, NOW, NOW + 5_000_000), "0 s ago");
     }
 }

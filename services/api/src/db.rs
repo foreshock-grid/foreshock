@@ -9,7 +9,11 @@ pub const MAX_POINTS: u32 = 10_000;
 const TO_US: &str = "SELECT (extract(epoch FROM $1::text::timestamptz) * 1000000)::bigint";
 
 const SOURCES: &str = "SELECT id, kind, region, lat, lon, rate_hz, licence, \
-     (extract(epoch FROM last_seen) * 1000000)::bigint FROM sources ORDER BY id";
+     (extract(epoch FROM last_seen) * 1000000)::bigint, name FROM sources ORDER BY id";
+
+const LAST_ALERT: &str = "SELECT (extract(epoch FROM time) * 1000000)::bigint, score FROM scores \
+     WHERE source = $1 AND model = ANY($2) AND score >= 60 AND time > now() - interval '30 days' \
+     ORDER BY time DESC LIMIT 1";
 
 const SAMPLES: &str =
     "SELECT (floor((extract(epoch FROM time) * 1000000)::float8 / $4) * $4)::bigint AS b, \
@@ -59,6 +63,7 @@ const EVENTS: &str = "SELECT id, label, (extract(epoch FROM starts) * 1000000)::
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Source {
     pub id: String,
+    pub name: Option<String>,
     pub kind: String,
     pub region: Option<String>,
     pub lat: Option<f64>,
@@ -161,6 +166,7 @@ impl Db {
                 rate_hz: r.get(5),
                 licence: r.get(6),
                 last_seen_us: r.get(7),
+                name: r.get(8),
             })
             .collect())
     }
@@ -255,6 +261,15 @@ impl Db {
             }
         }
         Ok(out)
+    }
+
+    pub async fn last_alert(&self, source: &str, models: &[String]) -> Result<Option<(i64, f32)>> {
+        let row = self
+            .client()
+            .await?
+            .query_opt(LAST_ALERT, &[&source, &models])
+            .await?;
+        Ok(row.map(|r| (r.get(0), r.get(1))))
     }
 
     pub async fn events(&self) -> Result<Vec<Event>> {

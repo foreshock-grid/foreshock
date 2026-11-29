@@ -27,7 +27,8 @@ A small read-only HTTP server over the TimescaleDB schema. It implements the [da
 
 - **Bounded responses.** Samples are averaged in the database into buckets of whole sample periods, at most 10000 per request, so a day of 50 Hz data reaches the browser as a few thousand points. Where the site database has the `samples_1s` aggregate, buckets of whole seconds are read from it, so history older than the raw retention still shows.
 - **Contract errors.** An unknown source is `404`, a bad time or reversed range is `400`; database errors are logged and returned as `500` without details.
-- **Status page without JavaScript.** `/status` is HTML rendered on the box (about 2.4 kB, 1 kB compressed) that reloads itself every 10 s: one card per sensor with its latest score, normal or instability at 60 or more, the one-sentence reason and how long ago it was updated; a sensor not heard from for 2 minutes shows "no data", alerts come first and a simulated source is labelled simulation. It uses the same alert rule as the dashboard (only `-confirmed` scores when a sensor has them), so it opens fast on any phone joined to the box.
+- **Status page without JavaScript.** `/status` is HTML rendered on the box (about 3.2 kB, 1.2 kB compressed) that reloads itself every 10 s: one card per sensor with its latest score, normal or instability at 60 or more, a one-sentence reason and how long ago it was updated, and when it last alerted in the past 30 days; a sensor not heard from for 2 minutes shows "no data", alerts come first and a simulated source is labelled simulation. It uses the same alert rule as the dashboard (only `-confirmed` scores when a sensor has them), so it opens fast on any phone joined to the box.
+- **Portuguese or English, friendly names.** The page follows the phone's language (Portuguese for `pt`, English otherwise; `?lang=pt` or `?lang=en` forces one) and shows a sensor's `name`, such as "Kitchen", instead of its id when one is set; the technical reason stays in English under a fold.
 - **One binary.** `--dashboard` serves the built single-page app with an `index.html` fallback, so the demo needs no other web server.
 
 ## Usage
@@ -38,7 +39,8 @@ A small read-only HTTP server over the TimescaleDB schema. It implements the [da
 | `--dashboard` | | built dashboard to serve at `/` |
 | `--db` | `FORESHOCK_DB` or the local stack | database connection |
 
-`/status` is for people, not programs; the JSON routes and fields are in the [contract](../../docs/architecture/CONTRACTS.md#6-dashboard-api-database--dashboard-v1).
+`/status` is for people, not programs. To name a sensor: `psql -d foreshock -c "UPDATE sources SET name = 'Kitchen' WHERE id = 'fs-kitchen'"` (1 to 40 characters).
+The JSON routes and fields are in the [contract](../../docs/architecture/CONTRACTS.md#6-dashboard-api-database--dashboard-v1).
 
 ## Development
 

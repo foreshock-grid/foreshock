@@ -1,6 +1,7 @@
 use crate::db::{bucket_us, Db, Event, Latest, Score, Series, Source};
+use crate::status;
 use axum::extract::{Query, State};
-use axum::http::StatusCode;
+use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
@@ -90,15 +91,37 @@ async fn events(State(db): State<Arc<Db>>) -> Result<Vec<Event>> {
     Ok(Json(db.events().await?))
 }
 
-async fn status(State(db): State<Arc<Db>>) -> std::result::Result<Html<String>, ApiError> {
+#[derive(Deserialize)]
+pub struct StatusQuery {
+    lang: Option<String>,
+}
+
+async fn status(
+    State(db): State<Arc<Db>>,
+    Query(q): Query<StatusQuery>,
+    headers: HeaderMap,
+) -> std::result::Result<Html<String>, ApiError> {
     let (sources, latest) = (db.sources().await?, db.latest().await?);
     let now_us = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_micros() as i64);
-    Ok(Html(crate::status::render(
-        &crate::status::cards(&sources, &latest, now_us),
-        now_us,
-    )))
+    let mut cards = status::cards(&sources, &latest, now_us);
+    for c in &mut cards {
+        let models: Vec<String> = status::considered(&latest, &c.source.id)
+            .iter()
+            .map(|l| l.score.model.clone())
+            .collect();
+        if !models.is_empty() {
+            c.last_alert = db.last_alert(&c.source.id, &models).await?;
+        }
+    }
+    let lang = status::Lang::pick(
+        q.lang.as_deref(),
+        headers
+            .get(header::ACCEPT_LANGUAGE)
+            .and_then(|v| v.to_str().ok()),
+    );
+    Ok(Html(status::render(&cards, now_us, lang)))
 }
 
 pub fn api(db: Arc<Db>) -> Router {

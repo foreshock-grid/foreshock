@@ -119,7 +119,7 @@ HTTP, JSON, read-only, served by `services/api`. Times in requests are any Postg
 
 | Request | Response |
 |---------|----------|
-| `GET /api/sources` | array of `{ id, kind, region, lat, lon, rate_hz, licence, last_seen_us }` |
+| `GET /api/sources` | array of `{ id, name, kind, region, lat, lon, rate_hz, licence, last_seen_us }`; `name` is the optional friendly name of a sensor (`sources.name`, at most 40 characters), `null` when not set |
 | `GET /api/samples?source&from&to[&points]` | `{ bucket_us, t_us[], hz[], vrms[] }` |
 | `GET /api/scores?source&from&to[&model]` | array of `{ t_us, model, window_s, score, reason, modes }`, rows of section 4 |
 | `GET /api/latest` | array of `{ source, t_us, model, window_s, score, reason, modes }`: the most recent row of section 4 for each source, model and window length, among the rows within 24 h of that source's newest score |
