@@ -49,7 +49,7 @@ Sent on every connection. `lat` and `lon` come from the GPS fix and may be omitt
 
 ## 2. Storage (ingest, data loaders → engine, dashboard), v1
 
-PostgreSQL with TimescaleDB; the schema is [`infra/db/001_schema.sql`](../../infra/db/001_schema.sql), applied when the database is created. Without TimescaleDB the same schema works on plain PostgreSQL with ordinary tables.
+PostgreSQL with TimescaleDB; the schema is [`infra/db/001_schema.sql`](../../infra/db/001_schema.sql), applied when the database is created. [`infra/db/002_compression.sql`](../../infra/db/002_compression.sql) compresses `samples` chunks older than 7 days (segmented by source, ordered by time; about 17× smaller on one day of simulated 50 Hz data); writes into compressed chunks still work, more slowly. Without TimescaleDB the same schema works on plain PostgreSQL with ordinary tables.
 
 | Table | One row per | Written by | Read by |
 |-------|-------------|------------|---------|
