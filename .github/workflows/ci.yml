@@ -16,6 +16,34 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
 
+  database:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: timescale/timescaledb:latest-pg16
+        env:
+          POSTGRES_USER: foreshock
+          POSTGRES_PASSWORD: foreshock-dev
+          POSTGRES_DB: foreshock
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U foreshock"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      PGHOST: localhost
+      PGUSER: foreshock
+      PGPASSWORD: foreshock-dev
+      PGDATABASE: foreshock
+      FORESHOCK_TEST_DB: host=localhost user=foreshock password=foreshock-dev dbname=foreshock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: .github/scripts/db-upgrade.sh
+      - run: cargo test -p foreshock-ingest -p foreshock-engine -p foreshock-api -- --ignored
+
   dashboard:
     runs-on: ubuntu-latest
     defaults:
