@@ -1,7 +1,7 @@
 use anyhow::{bail, Context, Result};
 use clap::Parser;
 use rumqttc::{AsyncClient, Event, MqttOptions, Packet, QoS};
-use sensor_sim::{batches, cycles, Injected, Series, Settings};
+use sensor_sim::{batches, cycles, per_second, Injected, Series, Settings};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -46,6 +46,11 @@ struct Args {
     lon: Option<f64>,
     #[arg(long, default_value_t = 1)]
     seed: u64,
+    #[arg(
+        long,
+        help = "publish one averaged value per second, like a 1 s public meter, instead of every cycle"
+    )]
+    per_second: bool,
     #[arg(long, help = "print the first batches as JSON instead of publishing")]
     dry_run: bool,
 }
@@ -75,13 +80,22 @@ async fn main() -> Result<()> {
         modes: a.modes.clone(),
         seed: a.seed,
     };
-    let all = batches(&cycles(&series, &settings));
+    let mut measured = cycles(&series, &settings);
+    if a.per_second {
+        measured = per_second(&measured);
+    }
+    let all = batches(&measured);
     let total: usize = all.iter().map(|b| b.t_us.len()).sum();
     eprintln!(
-        "sensor-sim: SIMULATION {} from {}: {} cycles in {} batches, noise {} mHz, {} injected mode(s)",
+        "sensor-sim: SIMULATION {} from {}: {} {} in {} batches, noise {} mHz, {} injected mode(s)",
         a.sensor,
         a.csv,
         total,
+        if a.per_second {
+            "1 s averages"
+        } else {
+            "cycles"
+        },
         all.len(),
         a.noise_mhz,
         a.modes.len()

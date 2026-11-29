@@ -243,6 +243,36 @@ pub fn cycles(series: &Series, s: &Settings) -> Vec<Cycle> {
     out
 }
 
+pub fn per_second(cycles: &[Cycle]) -> Vec<Cycle> {
+    let mut out: Vec<Cycle> = Vec::new();
+    let mut sum = (0.0, 0.0, 0usize);
+    let mut current: Option<i64> = None;
+    let flush = |second: i64, sum: (f64, f64, usize), out: &mut Vec<Cycle>| {
+        if sum.2 > 0 {
+            out.push(Cycle {
+                t_us: second * 1_000_000,
+                hz: sum.0 / sum.2 as f64,
+                vrms: (sum.1 / sum.2 as f64) as f32,
+            });
+        }
+    };
+    for c in cycles {
+        let second = c.t_us.div_euclid(1_000_000);
+        if current != Some(second) {
+            if let Some(prev) = current {
+                flush(prev, sum, &mut out);
+            }
+            current = Some(second);
+            sum = (0.0, 0.0, 0);
+        }
+        sum = (sum.0 + c.hz, sum.1 + f64::from(c.vrms), sum.2 + 1);
+    }
+    if let Some(prev) = current {
+        flush(prev, sum, &mut out);
+    }
+    out
+}
+
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Batch {
     pub seq: u32,
@@ -287,6 +317,22 @@ mod tests {
             step: 1.0,
             hz: (0..n).map(|i| f(i as f64)).collect(),
         }
+    }
+
+    #[test]
+    fn per_second_averages_each_second_and_damps_fast_oscillations() {
+        let series = flat(400, |_| 50.0);
+        let mut cs = cycles(&series, &quiet());
+        for c in cs.iter_mut() {
+            let t = c.t_us as f64 / 1e6;
+            c.hz = 50.0 + 0.01 * (2.0 * PI * 0.63 * t).sin();
+        }
+        let avg = per_second(&cs);
+        assert!((398..=400).contains(&avg.len()), "{}", avg.len());
+        assert!(avg.windows(2).all(|w| w[1].t_us - w[0].t_us == 1_000_000));
+        let peak = avg.iter().map(|c| (c.hz - 50.0).abs()).fold(0.0, f64::max);
+        assert!(peak > 0.003 && peak < 0.006, "{peak}");
+        assert!((f64::from(avg[10].vrms) - 230.0).abs() < 1e-3);
     }
 
     fn quiet() -> Settings {
