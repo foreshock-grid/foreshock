@@ -1,10 +1,12 @@
 use crate::model::{Assessment, Model};
+use crate::prony::decimate;
 use crate::window::Window;
 use std::f64::consts::PI;
 
 pub struct BandPower {
     pub range: (f64, f64),
     pub band: (f64, f64),
+    pub fit_rate_hz: f64,
 }
 
 impl Default for BandPower {
@@ -12,6 +14,7 @@ impl Default for BandPower {
         Self {
             range: (0.05, 0.5),
             band: (0.15, 0.25),
+            fit_rate_hz: 5.0,
         }
     }
 }
@@ -55,14 +58,16 @@ impl Model for BandPower {
     }
 
     fn assess(&self, w: &Window) -> Assessment {
-        let x = detrend_hann(&w.hz);
+        let factor = ((w.rate_hz / self.fit_rate_hz).floor() as usize).max(1);
+        let rate = w.rate_hz / factor as f64;
+        let x = detrend_hann(&decimate(&w.hz, factor));
         let span = f64::from(w.window_s);
         let first = (self.range.0 * span - 1e-9).ceil() as u32;
         let last = (self.range.1 * span + 1e-9).floor() as u32;
         let (mut total, mut inside, mut peak) = (0.0, 0.0, (0.0, 0.0));
         for k in first..=last {
             let f = f64::from(k) / span;
-            let p = power_at(&x, f, w.rate_hz);
+            let p = power_at(&x, f, rate);
             total += p;
             if (self.band.0..=self.band.1).contains(&f) {
                 inside += p;
