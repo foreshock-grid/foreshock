@@ -36,6 +36,25 @@ The physical sensor is not built in this phase. `sensor-sim` stands in for it: i
 
 The 0.63 Hz frequency and its timing (11:03–11:08 Portugal time) are reported for the day; its 10 mHz amplitude and 1 % damping are assumptions, so that row is a what-if, not a result. Single site, single event: this shows that the chain works on simulated sensor data, not detection performance, which needs the evaluation set and its false-alarm rate. The threshold is provisional.
 
+## A sensor network: local oscillations
+
+Grid frequency is nearly the same across the synchronous area, so a single meter in Freiburg sees the 0.2 Hz inter-area oscillation but not what happens close to a local source. `infra/simulate-network.sh` places four virtual sensors and adds the same local 0.63 Hz oscillation at each, weaker with distance from its source in southern Spain:
+
+| Source, all SIMULATION | Assumed local amplitude | Output | First `risk` alert (UTC) | Strongest mode, window ending 10:08 UTC |
+|---|---|---|---|---|
+| `fs-net-near`, southern Spain | 10 mHz | every cycle | 10:05 | 0.634 Hz, 0.6 % damping, 5.9 mHz |
+| `fs-net-mid`, Lisbon | 3 mHz | every cycle | 10:05 | 0.634 Hz, 0.7 % damping, 1.8 mHz |
+| `fs-net-far`, Freiburg | none | every cycle | 10:20 | 0.217 Hz, 5.1 % damping, 0.2 mHz |
+| `fs-net-near-1s`, southern Spain | 10 mHz | 1 s averages | 10:05 | 0.367 Hz, 1.2 % damping, 3.1 mHz |
+
+What it shows, under its assumptions:
+
+- **Only sensors near the source see the local oscillation.** The far sensor alerts 15 minutes later, on the inter-area mode.
+- **The network points at the source.** The same 0.634 Hz mode is about three times stronger at the near sensor than at the mid one.
+- **1 s data misnames it.** Averaged to one value per second, the 0.63 Hz oscillation folds to 0.367 Hz, so it still raises the score but looks like a different, slower mode. Cycle-by-cycle measurement gives the right frequency.
+
+The positions are illustrative and the amplitudes, the 1 % damping and the decay with distance are assumptions; the 0.63 Hz frequency, its timing (11:03–11:08 Portugal time) and its origin in southern Spain are reported for the day. All four sensors share the Freiburg recording as their background, so the inter-area oscillation has the same size everywhere here, which need not hold on the real grid. This is a what-if of the sensor concept; showing it on the real grid needs sensors in the field.
+
 ## Usage
 
 The whole demo, with the local stack from `infra/docker-compose.yml`:
@@ -49,6 +68,8 @@ infra/simulate.sh
 | `SENSOR` | `fs-sim-001` | virtual sensor id |
 | `SPEED` | `100` | replay speed; 100 minutes of data take one minute |
 | `SCENARIO` | | `forced-0.63` adds the assumed 0.63 Hz oscillation |
+
+`infra/simulate-network.sh` takes `SPEED` only.
 
 The tool alone:
 
@@ -67,6 +88,7 @@ cargo run --release -p sensor-sim -- --csv data/raw/energy-charts/freq_DE-Freibu
 | `--mode` | | `HZ:DAMPING:AMPLITUDE_MHZ:FROM_UNIX:TO_UNIX`, repeatable |
 | `--lat`, `--lon` | | position in the `status` message |
 | `--seed` | `1` | noise seed |
+| `--per-second` | | publish one averaged value per second, like a 1 s public meter |
 | `--dry-run` | | print the first two batches instead of publishing |
 
 Speeds far above 100 can overflow the broker queue of the ingest client; the tool reports how many messages the broker acknowledged.
@@ -77,7 +99,8 @@ Speeds far above 100 can overflow the broker queue of the ingest client; the too
 2. Interpolates frequency between the 1 s points with a cubic curve, so the simulated signal has no corners every second.
 3. Steps from one zero crossing to the next: each cycle lasts one over the frequency at its midpoint. Cycle times are what the sensor would timestamp.
 4. Adds each `--mode` as a damped oscillation driven only inside its time span, then Gaussian noise on frequency and voltage.
-5. Groups the cycles by second into contract batches and publishes them at QoS 1, paced by `--speed`.
+5. With `--per-second`, replaces the cycles of each second by their mean.
+6. Groups the cycles by second into contract batches and publishes them at QoS 1, paced by `--speed`.
 
 ## Development
 
@@ -90,3 +113,4 @@ cargo test -p sensor-sim
 | `src/lib.rs` | series, interpolation, cycle generation, injected modes, batches |
 | `src/main.rs` | command line and MQTT publishing |
 | `../../infra/simulate.sh` | demo: stack, registration as simulation, replay, scores |
+| `../../infra/simulate-network.sh` | four virtual sensors around a local oscillation |
