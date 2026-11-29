@@ -36,7 +36,7 @@ The image is `target/os/<board>/images/sdcard.img` (`rootfs.ext4` and `Image` fo
 ## Use
 
 1. Write `sdcard.img` to a card of at least 8 GB.
-2. Wi-Fi: put a file `foreshock-wifi.txt` with `ssid=...` and `psk=...` lines on the card's boot partition.
+2. Wi-Fi, on the card's boot partition: `foreshock-wifi.txt` (`ssid=...`, `psk=...`) joins an existing network; or `foreshock-ap.txt` (`ssid=...`, `psk=...` of at least 8 characters, optional `country=`, default `PT`) makes the box its own access point at `192.168.50.1`, so the sensors need no router.
 3. Boot. Sensors publish to port 1883; every live sensor is scored once a minute.
 
 ## How it works
@@ -48,6 +48,6 @@ The image is `target/os/<board>/images/sdcard.img` (`rootfs.ext4` and `Image` fo
 
 ## Limitations
 
-- No access point mode yet: the Zero 2 W needs an existing Wi-Fi network.
+- Wi-Fi is either client or access point, not both at once; neither mode has been tried on a real board yet.
 - The broker accepts anonymous clients on the local network, as on the site box.
 - Updates mean writing a new image, which erases the card: restore the data from the USB backup.

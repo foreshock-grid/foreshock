@@ -47,3 +47,5 @@ if [ -f "$t/usr/lib/systemd/system/wpa_supplicant@.service" ]; then
   ln -sf /etc/systemd/system/foreshock-wifi.service "$w/foreshock-wifi.service"
   ln -sf /usr/lib/systemd/system/wpa_supplicant@.service "$w/wpa_supplicant@wlan0.service"
 fi
+[ -x "$t/usr/sbin/hostapd" ] && ln -sf /etc/systemd/system/foreshock-ap.service "$w/foreshock-ap.service"
+true
