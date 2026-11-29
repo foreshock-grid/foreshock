@@ -21,12 +21,13 @@ $ curl -s 'http://127.0.0.1:8080/api/samples?source=energy-charts:DE-Freiburg&fr
 
 <sub>A local run on Energy-Charts 1 s frequency for 28 April 2025: 40 minutes asked at 600 points come back as 4 s averages.</sub>
 
-A small read-only HTTP server over the TimescaleDB schema. It implements the [dashboard API contract](../../docs/architecture/CONTRACTS.md#6-dashboard-api-database--dashboard-v1) and, optionally, serves the built dashboard from the same address.
+A small read-only HTTP server over the TimescaleDB schema. It implements the [dashboard API contract](../../docs/architecture/CONTRACTS.md#6-dashboard-api-database--dashboard-v1) serves a plain status page at `/status` and, optionally, the built dashboard from the same address.
 
 ## Highlights
 
 - **Bounded responses.** Samples are averaged in the database into buckets of whole sample periods, at most 10000 per request, so a day of 50 Hz data reaches the browser as a few thousand points. Where the site database has the `samples_1s` aggregate, buckets of whole seconds are read from it, so history older than the raw retention still shows.
 - **Contract errors.** An unknown source is `404`, a bad time or reversed range is `400`; database errors are logged and returned as `500` without details.
+- **Status page without JavaScript.** `/status` is HTML rendered on the box (about 2.4 kB, 1 kB compressed) that reloads itself every 10 s: one card per sensor with its latest score, normal or instability at 60 or more, the one-sentence reason and how long ago it was updated; a sensor not heard from for 2 minutes shows "no data", alerts come first and a simulated source is labelled simulation. It uses the same alert rule as the dashboard (only `-confirmed` scores when a sensor has them), so it opens fast on any phone joined to the box.
 - **One binary.** `--dashboard` serves the built single-page app with an `index.html` fallback, so the demo needs no other web server.
 
 ## Usage
@@ -37,7 +38,7 @@ A small read-only HTTP server over the TimescaleDB schema. It implements the [da
 | `--dashboard` | | built dashboard to serve at `/` |
 | `--db` | `FORESHOCK_DB` or the local stack | database connection |
 
-Routes and fields are in the [contract](../../docs/architecture/CONTRACTS.md#6-dashboard-api-database--dashboard-v1).
+`/status` is for people, not programs; the JSON routes and fields are in the [contract](../../docs/architecture/CONTRACTS.md#6-dashboard-api-database--dashboard-v1).
 
 ## Development
 
@@ -50,5 +51,6 @@ FORESHOCK_TEST_DB="host=localhost user=foreshock password=foreshock-dev dbname=f
 |------|----------|
 | `src/db.rs` | queries and bucket size |
 | `src/routes.rs` | routes and errors |
+| `src/status.rs` | status page, unit-tested |
 | `src/main.rs` | command line and server |
 | `tests/db.rs` | database test |

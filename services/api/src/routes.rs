@@ -1,7 +1,7 @@
 use crate::db::{bucket_us, Db, Event, Latest, Score, Series, Source};
 use axum::extract::{Query, State};
 use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
+use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 use serde::Deserialize;
@@ -90,6 +90,17 @@ async fn events(State(db): State<Arc<Db>>) -> Result<Vec<Event>> {
     Ok(Json(db.events().await?))
 }
 
+async fn status(State(db): State<Arc<Db>>) -> std::result::Result<Html<String>, ApiError> {
+    let (sources, latest) = (db.sources().await?, db.latest().await?);
+    let now_us = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_micros() as i64);
+    Ok(Html(crate::status::render(
+        &crate::status::cards(&sources, &latest, now_us),
+        now_us,
+    )))
+}
+
 pub fn api(db: Arc<Db>) -> Router {
     Router::new()
         .route("/api/sources", get(sources))
@@ -97,5 +108,6 @@ pub fn api(db: Arc<Db>) -> Router {
         .route("/api/scores", get(scores))
         .route("/api/latest", get(latest))
         .route("/api/events", get(events))
+        .route("/status", get(status))
         .with_state(db)
 }

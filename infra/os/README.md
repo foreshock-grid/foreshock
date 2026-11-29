@@ -6,7 +6,7 @@ It is a [Buildroot](https://buildroot.org) 2026.02.3 external tree built on top 
 
 ## Highlights
 
-- **Plug in and go**: flash the card, power the board, open `http://foreshock.local:8080/`.
+- **Plug in and go**: flash the card, power the board, open `http://foreshock.local:8080/` (dashboard) or `http://foreshock.local:8080/status` (one card per sensor for a phone).
 - **Only what is needed**: systemd, PostgreSQL with TimescaleDB, Mosquitto and the three Foreshock binaries.
 - **Data kept apart**: on first boot the free space on the card becomes a `fsdata` partition for the database.
 - **Nightly USB backup**: a stick labelled `FORESHOCK` gets a database dump every night, as on the [site box](../README.md#site-box).
