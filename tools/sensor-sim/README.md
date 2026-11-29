@@ -23,7 +23,7 @@ The physical sensor is not built in this phase. `sensor-sim` stands in for it: i
 - **Same contract as the hardware.** One `cycles` batch per second on `foreshock/v1/<sensor>/cycles` and a retained `status` with firmware `sim-0.1.0`.
 - **Labelled simulation.** `infra/simulate.sh` registers each virtual sensor with source kind `simulation`; ingest never changes the kind of a registered source.
 - **Reproducible.** A fixed seed gives the same noise on every run.
-- **What-if scenarios.** `--mode` adds a damped oscillation of chosen frequency, damping, amplitude and time span on top of the recorded data.
+- **What-if scenarios.** `--mode` adds a damped oscillation of chosen frequency, damping, amplitude and time span on top of the recorded data; `--voltage` ramps the RMS voltage to a chosen level.
 
 ## Results
 
@@ -33,8 +33,9 @@ The physical sensor is not built in this phase. `sensor-sim` stands in for it: i
 | SIMULATION `fs-sim-002`, cycles without measurement noise | 10:20 | 13 min | 37.8 |
 | SIMULATION `fs-sim-001`, cycles with 1 mHz noise (default) | 10:20 | 13 min | 32.6 |
 | SIMULATION `fs-sim-003`, plus an assumed 0.63 Hz forced oscillation 10:03–10:08 UTC | 10:09 | 24 min | 32.6 |
+| SIMULATION `fs-sim-004`, plus an assumed voltage rise from 230 to 253 V 10:28–10:33 UTC | 10:20 | 13 min | 32.6 |
 
-The 0.63 Hz frequency and its timing (11:03–11:08 Portugal time) are reported for the day; its 10 mHz amplitude and 1 % damping are assumptions, so that row is a what-if, not a result. Single site, single event: this shows that the chain works on simulated sensor data, not detection performance, which needs the evaluation set and its false-alarm rate. The threshold is provisional.
+The 0.63 Hz frequency and its timing (11:03–11:08 Portugal time) are reported for the day; its 10 mHz amplitude and 1 % damping are assumptions, so that row is a what-if, not a result. The voltage rise is assumed too: the voltage on the distribution grid that day is not known here. It does not move the first alert, but it keeps `risk` above 50 from 10:31 UTC, when the oscillation score has dropped to 46, and names voltage as the reason. Single site, single event: this shows that the chain works on simulated sensor data, not detection performance, which needs the evaluation set and its false-alarm rate. The threshold is provisional.
 
 ## A sensor network: local oscillations
 
@@ -67,7 +68,7 @@ infra/simulate.sh
 |----------|---------|---------|
 | `SENSOR` | `fs-sim-001` | virtual sensor id |
 | `SPEED` | `100` | replay speed; 100 minutes of data take one minute |
-| `SCENARIO` | | `forced-0.63` adds the assumed 0.63 Hz oscillation |
+| `SCENARIO` | | `forced-0.63` adds the assumed 0.63 Hz oscillation; `overvoltage` the assumed voltage rise |
 
 `infra/simulate-network.sh` takes `SPEED` only.
 
@@ -86,6 +87,7 @@ cargo run --release -p sensor-sim -- --csv data/raw/energy-charts/freq_DE-Freibu
 | `--noise-mhz` | `1.0` | measurement noise per cycle, standard deviation |
 | `--vrms`, `--vrms-noise` | `230`, `0.3` | simulated RMS voltage and its noise, V |
 | `--mode` | | `HZ:DAMPING:AMPLITUDE_MHZ:FROM_UNIX:TO_UNIX`, repeatable |
+| `--voltage` | | `VOLTS:FROM_UNIX:TO_UNIX`: linear ramp from `--vrms` to `VOLTS`, then held |
 | `--lat`, `--lon` | | position in the `status` message |
 | `--seed` | `1` | noise seed |
 | `--per-second` | | publish one averaged value per second, like a 1 s public meter |
@@ -98,7 +100,7 @@ Speeds far above 100 can overflow the broker queue of the ingest client; the too
 1. Reads the series, fills gaps by linear interpolation and checks that it is evenly spaced.
 2. Interpolates frequency between the 1 s points with a cubic curve, so the simulated signal has no corners every second.
 3. Steps from one zero crossing to the next: each cycle lasts one over the frequency at its midpoint. Cycle times are what the sensor would timestamp.
-4. Adds each `--mode` as a damped oscillation driven only inside its time span, then Gaussian noise on frequency and voltage.
+4. Adds each `--mode` as a damped oscillation driven only inside its time span, applies the `--voltage` ramp, then Gaussian noise on frequency and voltage.
 5. With `--per-second`, replaces the cycles of each second by their mean.
 6. Groups the cycles by second into contract batches and publishes them at QoS 1, paced by `--speed`.
 

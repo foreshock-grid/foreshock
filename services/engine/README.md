@@ -29,7 +29,7 @@ The engine reads one source from the database, cuts it into sliding windows on a
 
 - **One window format for every source.** Samples are resampled to the source rate on a grid that ends at the window end, so a model never deals with jitter or rate.
 - **No invented data.** A gap longer than 2 s, or a window not covered at both ends, skips the window instead of filling it.
-- **Pluggable models.** A model is one trait method from window to score, reason and modes; `band-power` is the baseline, `prony` estimates oscillation modes with their damping, `risk` combines the two into one 0–100 score that names the indicator that raised it.
+- **Pluggable models.** A model is one trait method from window to score, reason and modes; `band-power` is the baseline, `prony` estimates oscillation modes with their damping, `voltage` scores the RMS voltage against the EN 50160 ±10 % band, `risk` combines them into one 0–100 score that names the indicator that raised it.
 - **Explained scores.** Every score carries a one-sentence reason for the dashboard.
 - **Rerunnable.** Scores are keyed by source, model, window length and time; a rerun replaces them.
 - **Measured against labels.** `foreshock-evaluate` turns the stored scores and the labelled `events` into detections, lead time and false alarms per month for each threshold.
@@ -47,6 +47,8 @@ Measured with `--from 2025-04-28T09:10Z --to 2025-04-28T10:40Z --step-s 180` for
 
 With 1-minute steps, `prony` and `risk` first reach 50 in the window ending at 10:20 UTC, 13 minutes before the collapse; the highest `risk` score before 10:00 UTC is 33.9. The same data replayed as simulated 50 Hz sensor cycles by [sensor-sim](../../tools/sensor-sim/README.md) gives the same first alert at 10:20 UTC.
 
+Energy-Charts publishes frequency only, so the measured day has no voltage and `risk` is the oscillation score there. On simulated sensor data with an assumed voltage rise from 230 to 253 V between 10:28 and 10:33 UTC (`SCENARIO=overvoltage infra/simulate.sh`, a what-if: the distribution-level voltage on the day is not known here), `risk` stays above 50 after the oscillation fades: 49.4 at 10:30 UTC, then 50, 70 and 90 at 10:31, 10:32 and 10:33, each raised mostly by voltage.
+
 ## Usage
 
 Load samples for a source into the database (sensors through the ingest service, public datasets through the loaders), then:
@@ -62,7 +64,7 @@ cargo run --release -p foreshock-engine -- --source energy-charts:DE-Freiburg --
 | `--window-s` | `600` | window length, 300 to 1200 s |
 | `--step-s` | `60` | time between window ends |
 | `--max-gap-s` | `2` | longest gap that is interpolated |
-| `--model` | `band-power` | model to run: `band-power`, `prony` or `risk` |
+| `--model` | `band-power` | model to run: `band-power`, `prony`, `voltage` or `risk` |
 | `--db` | `FORESHOCK_DB` or the local stack | database connection |
 
 ### Evaluation
@@ -90,7 +92,8 @@ Each event is evaluated on every source with scores in its range; a score's time
 3. Runs the model:
    - `band-power` detrends, applies a Hann window and measures how much of the 0.05–0.5 Hz power lies in 0.15–0.25 Hz.
    - `prony` averages the window down to at most 2 Hz, removes the linear trend and fits an autoregressive model of order 12 per hertz of the fit rate (12 for 1 s data, 24 for sensor cycles) by least squares. The roots of its characteristic polynomial are the modes: each gives a frequency and a damping ratio. Modes outside 0.1–1 Hz (capped below the Nyquist frequency) or with more than 15 % damping are dropped, the rest are ranked by spectral amplitude, and the score falls from 100 at 0 % damping to 0 at 5 %.
-   - `risk` runs both and weights them 0.7 `prony` and 0.3 `band-power`; its reason starts with the indicator that contributed more and keeps both reasons.
+   - `voltage` averages the RMS voltage over 60 s blocks and takes the block furthest from 230 V; the score rises from 0 at 230 V to 100 at the EN 50160 limit of ±10 %. A window without voltage scores 0.
+   - `risk` weights 0.7 `prony` and 0.3 `band-power` into an oscillation score. When the window has voltage and `voltage` scores higher, `risk` takes that score and its reason starts with voltage; otherwise it keeps the oscillation score, whose reason starts with the indicator that contributed more.
 4. Writes score, reason and modes to `scores` and prints one line per window.
 
 ## Development
@@ -108,7 +111,8 @@ A new model implements `Model` in `src/model.rs` and is added to the `--model` m
 | `src/model.rs` | `Model` trait, `Assessment`, `Mode` |
 | `src/band_power.rs` | baseline model |
 | `src/prony.rs` | mode estimator: autoregressive fit, polynomial roots, damping |
-| `src/risk.rs` | risk score combining mode damping and band power |
+| `src/voltage.rs` | voltage deviation from 230 V against the EN 50160 band |
+| `src/risk.rs` | risk score combining mode damping, band power and voltage |
 | `src/store.rs` | database reads and score writes |
 | `src/main.rs` | command line and window loop |
 | `src/evaluate.rs` | alarms, lead time and false-alarm rate, unit-tested |

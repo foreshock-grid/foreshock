@@ -5,4 +5,5 @@ pub mod prony;
 pub mod risk;
 pub mod store;
 pub mod time;
+pub mod voltage;
 pub mod window;

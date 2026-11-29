@@ -1,11 +1,13 @@
 use crate::band_power::BandPower;
 use crate::model::{Assessment, Model};
 use crate::prony::Prony;
+use crate::voltage::Voltage;
 use crate::window::Window;
 
 pub struct Risk {
     pub damping: Prony,
     pub band: BandPower,
+    pub voltage: Voltage,
     pub damping_weight: f32,
 }
 
@@ -14,6 +16,7 @@ impl Default for Risk {
         Self {
             damping: Prony::default(),
             band: BandPower::default(),
+            voltage: Voltage::default(),
             damping_weight: 0.7,
         }
     }
@@ -42,6 +45,20 @@ impl Risk {
             modes: damping.modes,
         }
     }
+
+    pub fn with_voltage(&self, oscillation: Assessment, voltage: Assessment) -> Assessment {
+        if voltage.score <= oscillation.score {
+            return oscillation;
+        }
+        Assessment {
+            score: voltage.score,
+            reason: format!(
+                "raised mostly by voltage: {} ({:.0}); oscillation score {:.0}: {}",
+                voltage.reason, voltage.score, oscillation.score, oscillation.reason
+            ),
+            modes: oscillation.modes,
+        }
+    }
 }
 
 impl Model for Risk {
@@ -50,7 +67,12 @@ impl Model for Risk {
     }
 
     fn assess(&self, w: &Window) -> Assessment {
-        self.combine(self.damping.assess(w), self.band.assess(w))
+        let oscillation = self.combine(self.damping.assess(w), self.band.assess(w));
+        if w.vrms.is_some() {
+            self.with_voltage(oscillation, self.voltage.assess(w))
+        } else {
+            oscillation
+        }
     }
 }
 
@@ -93,6 +115,23 @@ mod tests {
             "{}",
             r.reason
         );
+    }
+
+    #[test]
+    fn voltage_leads_only_when_it_scores_higher() {
+        let m = Risk::default();
+        let high = m.with_voltage(part(30.0, "osc"), part(80.0, "volt"));
+        assert_eq!(high.score, 80.0);
+        assert!(
+            high.reason
+                .starts_with("raised mostly by voltage: volt (80); oscillation score 30"),
+            "{}",
+            high.reason
+        );
+        assert_eq!(high.modes.len(), 1);
+        let low = m.with_voltage(part(30.0, "osc"), part(10.0, "volt"));
+        assert_eq!(low.score, 30.0);
+        assert_eq!(low.reason, "osc");
     }
 
     #[test]

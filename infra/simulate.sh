@@ -15,6 +15,9 @@ modes=()
 if [[ "${SCENARIO:-}" == "forced-0.63" ]]; then
   modes=(--mode "0.63:0.01:10:1745834580:1745834880")
   region="SIMULATION: Energy-Charts DE-Freiburg replay plus an assumed 0.63 Hz forced oscillation, 10:03-10:08 UTC"
+elif [[ "${SCENARIO:-}" == "overvoltage" ]]; then
+  modes=(--voltage "253:1745836080:1745836380")
+  region="SIMULATION: Energy-Charts DE-Freiburg replay plus an assumed voltage rise from 230 to 253 V, 10:28-10:33 UTC"
 fi
 
 echo "simulate: starting the broker and the database"
@@ -55,5 +58,6 @@ echo "simulate: $n simulated cycles stored for $sensor"
 
 echo "simulate: risk score, 10-minute windows every minute"
 ./target/release/foreshock-engine --source "$sensor" --from 2025-04-28T09:10Z --to "$end" --step-s 60 --model prony >/dev/null
+./target/release/foreshock-engine --source "$sensor" --from 2025-04-28T09:10Z --to "$end" --step-s 60 --model voltage >/dev/null
 ./target/release/foreshock-engine --source "$sensor" --from 2025-04-28T09:10Z --to "$end" --step-s 60 --model risk
 echo "simulate: open the dashboard with infra/demo.sh to see $sensor next to the measured source"

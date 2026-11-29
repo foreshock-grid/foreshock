@@ -6,6 +6,7 @@ use foreshock_engine::prony::Prony;
 use foreshock_engine::risk::Risk;
 use foreshock_engine::store::Store;
 use foreshock_engine::time::utc;
+use foreshock_engine::voltage::Voltage;
 use foreshock_engine::window::{Cutter, MAX_WINDOW_S, MIN_WINDOW_S};
 
 #[derive(Parser)]
@@ -49,7 +50,8 @@ async fn main() -> Result<()> {
         "band-power" => Box::new(BandPower::default()),
         "prony" => Box::new(Prony::default()),
         "risk" => Box::new(Risk::default()),
-        other => bail!("unknown model {other}; available: band-power, prony, risk"),
+        "voltage" => Box::new(Voltage::default()),
+        other => bail!("unknown model {other}; available: band-power, prony, risk, voltage"),
     };
     let store = Store::connect(&a.db).await?;
     let (from, to) = (store.to_us(&a.from).await?, store.to_us(&a.to).await?);
