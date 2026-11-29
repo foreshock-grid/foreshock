@@ -29,21 +29,23 @@ The engine reads one source from the database, cuts it into sliding windows on a
 
 - **One window format for every source.** Samples are resampled to the source rate on a grid that ends at the window end, so a model never deals with jitter or rate.
 - **No invented data.** A gap longer than 2 s, or a window not covered at both ends, skips the window instead of filling it.
-- **Pluggable models.** A model is one trait method from window to score, reason and modes; `band-power` is the baseline, `prony` estimates oscillation modes with their damping.
+- **Pluggable models.** A model is one trait method from window to score, reason and modes; `band-power` is the baseline, `prony` estimates oscillation modes with their damping, `risk` combines the two into one 0–100 score that names the indicator that raised it.
 - **Explained scores.** Every score carries a one-sentence reason for the dashboard.
 - **Rerunnable.** Scores are keyed by source, model, window length and time; a rerun replaces them.
 - **Measured against labels.** `foreshock-evaluate` turns the stored scores and the labelled `events` into detections, lead time and false alarms per month for each threshold.
 
 ## Results
 
-| Window (UTC, 28 April 2025) | `band-power`: share of 0.05–0.5 Hz power in 0.15–0.25 Hz | `prony`: strongest oscillation mode | `band-power` score | `prony` score |
-|---|---|---|---|---|
-| 09:00–09:10 | 25 % | 0.204 Hz, 3.2 % damping | 25.4 | 36.1 |
-| 09:42–09:52 | 6 % | 0.226 Hz, 12.0 % damping | 5.5 | 0.0 |
-| 10:15–10:25 | 58 % | 0.218 Hz, 1.2 % damping | 58.3 | 75.7 |
-| 10:18–10:28 | 41 % | 0.218 Hz, 1.1 % damping | 41.1 | 79.0 |
+| Window (UTC, 28 April 2025) | `band-power`: share of 0.05–0.5 Hz power in 0.15–0.25 Hz | `prony`: strongest oscillation mode | `band-power` score | `prony` score | `risk` score |
+|---|---|---|---|---|---|
+| 09:00–09:10 | 25 % | 0.204 Hz, 3.2 % damping | 25.4 | 36.1 | 32.9 |
+| 09:42–09:52 | 6 % | 0.226 Hz, 12.0 % damping | 5.5 | 0.0 | 1.7 |
+| 10:15–10:25 | 58 % | 0.218 Hz, 1.2 % damping | 58.3 | 75.7 | 70.5 |
+| 10:18–10:28 | 41 % | 0.218 Hz, 1.1 % damping | 41.1 | 79.0 | 67.6 |
 
-Measured with `--from 2025-04-28T09:10Z --to 2025-04-28T10:40Z --step-s 180` for each model, 600 s windows. Single source, single event: this shows both models run on real data, not detection performance, which needs the evaluation set. The `prony` alert level of 5 % damping is provisional until it is calibrated on that set.
+Measured with `--from 2025-04-28T09:10Z --to 2025-04-28T10:40Z --step-s 180` for each model, 600 s windows. Single source, single event: this shows both models run on real data, not detection performance, which needs the evaluation set. The `prony` alert level of 5 % damping and the `risk` threshold of 50 are provisional until they are calibrated on that set.
+
+With 1-minute steps, `prony` and `risk` first reach 50 in the window ending at 10:20 UTC, 13 minutes before the collapse; the highest `risk` score before 10:00 UTC is 33.9. The same data replayed as simulated 50 Hz sensor cycles by [sensor-sim](../../tools/sensor-sim/README.md) gives the same first alert at 10:20 UTC.
 
 ## Usage
 
@@ -60,7 +62,7 @@ cargo run --release -p foreshock-engine -- --source energy-charts:DE-Freiburg --
 | `--window-s` | `600` | window length, 300 to 1200 s |
 | `--step-s` | `60` | time between window ends |
 | `--max-gap-s` | `2` | longest gap that is interpolated |
-| `--model` | `band-power` | model to run: `band-power` or `prony` |
+| `--model` | `band-power` | model to run: `band-power`, `prony` or `risk` |
 | `--db` | `FORESHOCK_DB` or the local stack | database connection |
 
 ### Evaluation
@@ -87,7 +89,8 @@ Each event is evaluated on every source with scores in its range; a score's time
 2. For each window end, interpolates frequency (and voltage, when the source has it) onto `window_s × rate_hz` points.
 3. Runs the model:
    - `band-power` detrends, applies a Hann window and measures how much of the 0.05–0.5 Hz power lies in 0.15–0.25 Hz.
-   - `prony` averages the window down to at most 5 Hz, removes the linear trend and fits a 12th-order autoregressive model by least squares. The roots of its characteristic polynomial are the modes: each gives a frequency and a damping ratio. Modes outside 0.1–1 Hz (capped below the Nyquist frequency) or with more than 15 % damping are dropped, the rest are ranked by spectral amplitude, and the score falls from 100 at 0 % damping to 0 at 5 %.
+   - `prony` averages the window down to at most 2 Hz, removes the linear trend and fits an autoregressive model of order 12 per hertz of the fit rate (12 for 1 s data, 24 for sensor cycles) by least squares. The roots of its characteristic polynomial are the modes: each gives a frequency and a damping ratio. Modes outside 0.1–1 Hz (capped below the Nyquist frequency) or with more than 15 % damping are dropped, the rest are ranked by spectral amplitude, and the score falls from 100 at 0 % damping to 0 at 5 %.
+   - `risk` runs both and weights them 0.7 `prony` and 0.3 `band-power`; its reason starts with the indicator that contributed more and keeps both reasons.
 4. Writes score, reason and modes to `scores` and prints one line per window.
 
 ## Development
@@ -105,6 +108,7 @@ A new model implements `Model` in `src/model.rs` and is added to the `--model` m
 | `src/model.rs` | `Model` trait, `Assessment`, `Mode` |
 | `src/band_power.rs` | baseline model |
 | `src/prony.rs` | mode estimator: autoregressive fit, polynomial roots, damping |
+| `src/risk.rs` | risk score combining mode damping and band power |
 | `src/store.rs` | database reads and score writes |
 | `src/main.rs` | command line and window loop |
 | `src/evaluate.rs` | alarms, lead time and false-alarm rate, unit-tested |
