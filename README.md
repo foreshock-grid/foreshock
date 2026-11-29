@@ -33,6 +33,7 @@ It detects instability and buys time to react. It does not predict blackouts.
 - **Frequency and voltage.** The final collapse on 28 April was a voltage collapse, so the sensor measures both.
 - **About €30–40 per sensor.** ESP32, an enclosed CE-marked 230 V → 9 V AC plug-in adapter and a closed case, assembled without soldering; GPS optional.
 - **Runs on site, offline.** Broker, database, engine, API and dashboard (with an offline map) run on one small local computer; nothing depends on a cloud service.
+- **Readable on any phone.** A plain status page at `/status`, in Portuguese or English, shows each sensor by its own name ("Kitchen"), normal or instability, the reason in one sentence and the last alert; no app and no JavaScript, about 1 kB compressed.
 - **Explainable score.** Each alert says which mode's damping dropped or which regime change raised the score.
 
 ## Results
@@ -76,7 +77,7 @@ To run it permanently at a site, without Docker, as system services on one Debia
 2. **Ingest:** readings stream over MQTT into a time-series database.
 3. **Estimate:** the stability engine fits oscillation modes (Prony / ARMA) over 5–20 minute sliding windows and tracks their frequency and damping.
 4. **Score:** change detection and a learned model turn the modes into a 0–100 risk score with the reason it rose.
-5. **Alert:** the dashboard shows the sensor map, live score and alerts, and replays 28 April 2025.
+5. **Alert:** the status page says on any phone whether the grid is normal; the dashboard shows the sensor map, live score and alerts, and replays 28 April 2025.
 
 ## Development
 
@@ -92,7 +93,7 @@ cargo test
 | `hardware/sensor/` | Bill of materials, schematic, safety |
 | `services/ingest/` | MQTT → time-series database |
 | `services/engine/` | Oscillation-mode estimation and risk score |
-| `services/api/` | Read-only HTTP API for the dashboard |
+| `services/api/` | Read-only HTTP API for the dashboard and the phone status page |
 | `apps/dashboard/` | Frequency and score charts, live and 28 April reconstruction |
 | `infra/` | Local stack (MQTT broker, TimescaleDB) |
 | `data/` | Dataset provenance (data itself is not versioned) |
