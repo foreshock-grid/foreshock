@@ -1,0 +1,1 @@
+foreshock -1 foreshock -1 * /var/lib/foreshock /bin/false - Foreshock services

@@ -24,7 +24,7 @@ Development only: anonymous MQTT and a default database password. Set `POSTGRES_
 
 ## Site box
 
-The product runs on one small Debian or Ubuntu computer at the site, as native services without Docker: Mosquitto, PostgreSQL, `foreshock-ingest`, `foreshock-api` (which also serves the dashboard) and one `foreshock-engine@SENSOR.timer` per sensor, which scores the latest 10-minute window every minute.
+The product runs on one small Debian or Ubuntu computer at the site, as native services without Docker: Mosquitto, PostgreSQL, `foreshock-ingest`, `foreshock-api` (which also serves the dashboard) and one `foreshock-engine@SENSOR.timer` per sensor, which scores the latest 10-minute window every minute. On a Raspberry Pi the same services also come as a ready card image with a minimal operating system: see [os](os/README.md).
 
 On a build computer with Rust and Node.js, `infra/site/bundle.sh` makes one file, `target/foreshock-site-<arch>.tar.gz` (about 3 MB), with the binaries, the dashboard and these scripts, for the build computer's architecture. For a Raspberry Pi (64-bit Raspberry Pi OS or Ubuntu), build on x86-64 with `infra/site/bundle.sh aarch64-unknown-linux-gnu` after `sudo apt install gcc-aarch64-linux-gnu` and `rustup target add aarch64-unknown-linux-gnu`; the binaries need glibc 2.35 or newer. On the box itself nothing else is needed:
 

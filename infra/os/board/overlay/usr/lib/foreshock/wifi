@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+conf=/etc/wpa_supplicant/wpa_supplicant-wlan0.conf
+boot=/run/foreshock-boot
+[ -e /sys/class/net/wlan0 ] || exit 0
+mkdir -p "$boot"
+mount -o ro /dev/mmcblk0p1 "$boot" 2>/dev/null || exit 0
+if [ -f "$boot/foreshock-wifi.txt" ]; then
+  ssid=$(sed -n 's/^ssid=//p' "$boot/foreshock-wifi.txt" | tr -d '\r')
+  psk=$(sed -n 's/^psk=//p' "$boot/foreshock-wifi.txt" | tr -d '\r')
+  mkdir -p /etc/wpa_supplicant
+  umask 077
+  wpa_passphrase "$ssid" "$psk" | sed '/#psk=/d' > "$conf"
+  echo "foreshock-wifi: network $ssid"
+fi
+umount "$boot"

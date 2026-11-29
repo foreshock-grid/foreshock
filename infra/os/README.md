@@ -1,0 +1,53 @@
+# Site-box OS
+
+A minimal Linux image that boots straight into the Foreshock site box: broker, database, ingest, engine and dashboard, nothing else.
+
+It is a [Buildroot](https://buildroot.org) 2026.02.3 external tree built on top of the stock board configurations. The image has no desktop, no package manager and no root login; the services start on boot and the database lives on its own partition.
+
+## Highlights
+
+- **Plug in and go**: flash the card, power the board, open `http://foreshock.local:8080/`.
+- **Only what is needed**: systemd, PostgreSQL with TimescaleDB, Mosquitto and the three Foreshock binaries.
+- **Data kept apart**: on first boot the free space on the card becomes a `fsdata` partition for the database.
+- **Nightly USB backup**: a stick labelled `FORESHOCK` gets a database dump every night, as on the [site box](../README.md#site-box).
+- **Tested by booting**: CI boots the image in an emulator, feeds it simulated sensor data and waits for a score.
+
+## Boards
+
+| Board | Config | Network |
+|---|---|---|
+| Raspberry Pi Zero 2 W | `zero2w` | Wi-Fi |
+| Raspberry Pi 4 | `rpi4` | Ethernet or Wi-Fi |
+| Emulator (QEMU arm64 virt) | `qemu` | virtual Ethernet, for tests |
+
+Image size and boot time: not measured yet.
+
+## Build
+
+On Linux (the host packages Buildroot needs, plus `gcc-aarch64-linux-gnu`, Rust with the `aarch64-unknown-linux-gnu` target and Node 22):
+
+```console
+$ infra/os/build.sh zero2w
+$ infra/os/build.sh qemu && infra/os/test-qemu.sh
+```
+
+The image is `target/os/<board>/images/sdcard.img` (`rootfs.ext4` and `Image` for `qemu`). `build.sh <board> config` only writes the configuration. A full build takes an hour or more and several GB of disk. The `OS image` workflow builds all three boards and keeps the card images as artifacts.
+
+## Use
+
+1. Write `sdcard.img` to a card of at least 8 GB.
+2. Wi-Fi: put a file `foreshock-wifi.txt` with `ssid=...` and `psk=...` lines on the card's boot partition.
+3. Boot. Sensors publish to port 1883; every live sensor is scored once a minute.
+
+## How it works
+
+1. `foreshock-data` creates and mounts the data partition and puts the database on it.
+2. PostgreSQL starts with a small-memory configuration and local socket access only.
+3. `foreshock-setup` creates the database and applies `infra/db` on every boot (idempotent).
+4. Ingest and the API start; `foreshock-score.timer` scores each sensor seen in the last two minutes.
+
+## Limitations
+
+- No access point mode yet: the Zero 2 W needs an existing Wi-Fi network.
+- The broker accepts anonymous clients on the local network, as on the site box.
+- Updates mean writing a new image, which erases the card: restore the data from the USB backup.

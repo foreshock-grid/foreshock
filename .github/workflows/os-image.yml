@@ -1,0 +1,72 @@
+name: OS image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - infra/os/**
+      - infra/site/**
+      - .github/workflows/os-image.yml
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [qemu, zero2w, rpi4]
+    env:
+      FORESHOCK_OS_WORK: ${{ github.workspace }}/../os
+      FORESHOCK_DL_DIR: ${{ github.workspace }}/../os-dl
+      FORESHOCK_CCACHE_DIR: ${{ github.workspace }}/../os-ccache
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Host packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q gcc-aarch64-linux-gnu qemu-system-arm build-essential rsync bc cpio unzip file
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-gnu
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/dashboard/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ${{ github.workspace }}/../os-dl
+            ${{ github.workspace }}/../os-ccache
+          key: os-${{ matrix.board }}-${{ hashFiles('infra/os/build.sh', 'infra/os/configs/**') }}
+          restore-keys: os-${{ matrix.board }}-
+      - name: Build image
+        run: infra/os/build.sh ${{ matrix.board }} > "$RUNNER_TEMP/build.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/build.log"; exit 1; }
+      - name: Boot test
+        if: matrix.board == 'qemu'
+        env:
+          FORESHOCK_OS_LOG: ${{ runner.temp }}/serial.log
+        run: infra/os/test-qemu.sh
+      - name: Serial log
+        if: always() && matrix.board == 'qemu'
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-serial-log
+          path: ${{ runner.temp }}/serial.log
+          if-no-files-found: ignore
+      - name: Compress image
+        if: matrix.board != 'qemu'
+        run: xz -T0 -6 -c "$FORESHOCK_OS_WORK/${{ matrix.board }}/images/sdcard.img" > "$RUNNER_TEMP/foreshock-${{ matrix.board }}.img.xz"
+      - uses: actions/upload-artifact@v4
+        if: matrix.board != 'qemu'
+        with:
+          name: foreshock-${{ matrix.board }}-image
+          path: ${{ runner.temp }}/foreshock-${{ matrix.board }}.img.xz
+          retention-days: 14
+      - name: Image size
+        if: always()
+        run: du -sh "$FORESHOCK_OS_WORK/${{ matrix.board }}/images"/* 2>/dev/null || true
