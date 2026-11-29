@@ -26,12 +26,17 @@ Development only: anonymous MQTT and a default database password. Set `POSTGRES_
 
 The product runs on one small Debian or Ubuntu computer at the site, as native services without Docker: Mosquitto, PostgreSQL, `foreshock-ingest`, `foreshock-api` (which also serves the dashboard) and one `foreshock-engine@SENSOR.timer` per sensor, which scores the latest 10-minute window every minute.
 
+On a build computer with Rust and Node.js, `infra/site/bundle.sh` makes one file, `target/foreshock-site-<arch>.tar.gz` (about 3 MB), with the binaries, the dashboard and these scripts; build it on the same architecture as the box. On the box itself nothing else is needed:
+
 ```bash
-cargo build --release -p foreshock-ingest -p foreshock-engine -p foreshock-api
-(cd apps/dashboard && npm ci && npm run build)
-sudo infra/site/install.sh SENSOR_ID [SENSOR_ID ...]
+tar -xzf foreshock-site-x86_64.tar.gz
+sudo foreshock-site/infra/site/install.sh SENSOR_ID [SENSOR_ID ...]
 ```
 
+From a checkout with the binaries and the dashboard already built, `sudo infra/site/install.sh SENSOR_ID` works too.
+
 The script installs the packages, creates the `foreshock` system user and database (local socket, no password), applies `db/*.sql`, copies the binaries, the dashboard and the [`site/systemd`](site/systemd) units, and enables them. Settings live in `/etc/foreshock/foreshock.env`; an existing file is kept. Compression needs TimescaleDB: add Timescale's apt repository before running the script, otherwise plain PostgreSQL is used and samples stay uncompressed. Add a sensor later with `sudo systemctl enable --now foreshock-engine@SENSOR_ID.timer`.
+
+Backup: a USB drive formatted FAT32 or exFAT with the label `FORESHOCK` is mounted at `/mnt/foreshock-backup` (the script adds the `/etc/fstab` line; `nofail`, so the box boots without it). Every night at 03:00 `foreshock-backup.timer` writes a full database dump there and keeps the last 3 (`FORESHOCK_BACKUP_KEEP`); with no drive it skips. One simulated sensor-day (4.32 million samples) dumps to 61 MB in about 6.5 s on a desktop computer, so a full nightly dump suits months of data, not years. Restore on a new box after `install.sh` (this replaces its empty database): `sudo systemctl stop foreshock-ingest foreshock-api && sudo -u postgres dropdb foreshock && sudo -u postgres createdb -O foreshock foreshock && sudo -u foreshock pg_restore -d foreshock /mnt/foreshock-backup/foreshock-<time>.dump`, then start them again (with TimescaleDB, run `SELECT timescaledb_pre_restore();` before and `SELECT timescaledb_post_restore();` after).
 
 MQTT accepts anonymous clients on port 1883 and the dashboard listens on port 8080: keep the box on the site's own network.

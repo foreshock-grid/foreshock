@@ -45,6 +45,9 @@ done
 
 install -m 0755 "$bin_dir"/foreshock-ingest "$bin_dir"/foreshock-engine "$bin_dir"/foreshock-api /usr/local/bin/
 install -D -m 0755 "$here/score-latest.sh" /usr/local/lib/foreshock/score-latest
+install -D -m 0755 "$here/backup.sh" /usr/local/lib/foreshock/backup
+mkdir -p /mnt/foreshock-backup
+grep -q "LABEL=FORESHOCK " /etc/fstab || echo "LABEL=FORESHOCK /mnt/foreshock-backup auto nofail,x-systemd.device-timeout=5s,uid=foreshock,gid=foreshock,umask=077 0 0" >> /etc/fstab
 mkdir -p /usr/local/share/foreshock/dashboard
 cp -R "$dashboard_dir"/. /usr/local/share/foreshock/dashboard/
 install -D -m 0644 "$here/mosquitto.conf" /etc/mosquitto/conf.d/foreshock.conf
@@ -54,7 +57,7 @@ install -m 0644 "$here"/systemd/* /etc/systemd/system/
 if [ "$with_systemd" -eq 1 ]; then
   systemctl daemon-reload
   systemctl restart mosquitto
-  systemctl enable --now foreshock-ingest.service foreshock-api.service
+  systemctl enable --now foreshock-ingest.service foreshock-api.service foreshock-backup.timer
   for s in "${sources[@]}"; do
     systemctl enable --now "foreshock-engine@$(systemd-escape "$s").timer"
   done
