@@ -1,0 +1,14 @@
+[Unit]
+Description=Foreshock API and dashboard
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+User=foreshock
+EnvironmentFile=/etc/foreshock/foreshock.env
+ExecStart=/usr/local/bin/foreshock-api --dashboard /usr/local/share/foreshock/dashboard
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

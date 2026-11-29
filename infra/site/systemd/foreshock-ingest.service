@@ -1,0 +1,14 @@
+[Unit]
+Description=Foreshock ingest: sensor batches from MQTT into the database
+After=network-online.target postgresql.service mosquitto.service
+Wants=network-online.target postgresql.service mosquitto.service
+
+[Service]
+User=foreshock
+EnvironmentFile=/etc/foreshock/foreshock.env
+ExecStart=/usr/local/bin/foreshock-ingest
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
