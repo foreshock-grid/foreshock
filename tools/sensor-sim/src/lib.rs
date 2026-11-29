@@ -4,6 +4,10 @@ use std::f64::consts::PI;
 use std::str::FromStr;
 
 pub const MAX_BATCH: usize = 500;
+pub const AVERAGED: u8 = 8;
+pub const NOMINAL_HZ: f64 = 50.0;
+pub const TRIGGER_HZ: f64 = 0.1;
+pub const TRIGGER_VRMS: (f32, f32) = (207.0, 253.0);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Series {
@@ -246,6 +250,7 @@ pub struct Cycle {
     pub t_us: i64,
     pub hz: f64,
     pub vrms: f32,
+    pub q: u8,
 }
 
 pub fn cycles(series: &Series, s: &Settings) -> Vec<Cycle> {
@@ -277,6 +282,7 @@ pub fn cycles(series: &Series, s: &Settings) -> Vec<Cycle> {
             hz: 1.0 / period + s.noise_hz * rng.gauss(),
             vrms: (s.ramp.map_or(s.vrms, |r| r.level(s.vrms, t)) + s.vrms_noise * rng.gauss())
                 as f32,
+            q: 0,
         });
     }
     out.dedup_by(|b, a| b.t_us <= a.t_us);
@@ -293,6 +299,7 @@ pub fn per_second(cycles: &[Cycle]) -> Vec<Cycle> {
                 t_us: second * 1_000_000,
                 hz: sum.0 / sum.2 as f64,
                 vrms: (sum.1 / sum.2 as f64) as f32,
+                q: AVERAGED,
             });
         }
     };
@@ -313,6 +320,42 @@ pub fn per_second(cycles: &[Cycle]) -> Vec<Cycle> {
     out
 }
 
+pub fn triggers(c: &Cycle) -> bool {
+    (c.hz - NOMINAL_HZ).abs() >= TRIGGER_HZ || !(TRIGGER_VRMS.0..=TRIGGER_VRMS.1).contains(&c.vrms)
+}
+
+pub fn summary(cycles: &[Cycle], before_s: i64, after_s: i64) -> Vec<Cycle> {
+    let second = |c: &Cycle| c.t_us.div_euclid(1_000_000);
+    let mut full: Vec<(i64, i64)> = Vec::new();
+    for c in cycles.iter().filter(|c| triggers(c)) {
+        let (from, to) = (second(c) - before_s, second(c) + after_s);
+        match full.last_mut() {
+            Some(last) if from <= last.1 + 1 => last.1 = last.1.max(to),
+            _ => full.push((from, to)),
+        }
+    }
+    let detailed = |s: i64| {
+        let i = full.partition_point(|r| r.1 < s);
+        full.get(i).is_some_and(|r| r.0 <= s)
+    };
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < cycles.len() {
+        let s = second(&cycles[i]);
+        let j = i + cycles[i..].partition_point(|c| second(c) == s);
+        if detailed(s) {
+            out.extend_from_slice(&cycles[i..j]);
+        } else {
+            out.extend(per_second(&cycles[i..j]).into_iter().map(|c| Cycle {
+                t_us: c.t_us + 500_000,
+                ..c
+            }));
+        }
+        i = j;
+    }
+    out
+}
+
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Batch {
     pub seq: u32,
@@ -322,14 +365,14 @@ pub struct Batch {
     pub q: Vec<u8>,
 }
 
-pub fn batches(cycles: &[Cycle]) -> Vec<Batch> {
+pub fn batches(cycles: &[Cycle], batch_s: i64) -> Vec<Batch> {
     let mut out: Vec<Batch> = Vec::new();
     let mut current: Option<i64> = None;
     for c in cycles {
-        let second = c.t_us.div_euclid(1_000_000);
+        let slot = c.t_us.div_euclid(1_000_000 * batch_s.max(1));
         let full = out.last().is_some_and(|b| b.t_us.len() >= MAX_BATCH);
-        if current != Some(second) || full {
-            current = Some(second);
+        if current != Some(slot) || full {
+            current = Some(slot);
             out.push(Batch {
                 seq: out.len() as u32,
                 t_us: Vec::new(),
@@ -342,7 +385,7 @@ pub fn batches(cycles: &[Cycle]) -> Vec<Batch> {
         b.t_us.push(c.t_us);
         b.hz.push(c.hz);
         b.vrms.push(c.vrms);
-        b.q.push(0);
+        b.q.push(c.q);
     }
     out
 }
@@ -373,6 +416,32 @@ mod tests {
         let peak = avg.iter().map(|c| (c.hz - 50.0).abs()).fold(0.0, f64::max);
         assert!(peak > 0.003 && peak < 0.006, "{peak}");
         assert!((f64::from(avg[10].vrms) - 230.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn summary_averages_calm_seconds_and_keeps_cycles_around_a_trigger() {
+        let series = flat(300, |_| 50.0);
+        let mut cs = cycles(&series, &quiet());
+        let t0 = cs[0].t_us.div_euclid(1_000_000);
+        for c in cs.iter_mut() {
+            if c.t_us.div_euclid(1_000_000) == t0 + 100 {
+                c.hz = 49.85;
+            }
+        }
+        let s = summary(&cs, 10, 60);
+        assert!(s.windows(2).all(|w| w[1].t_us > w[0].t_us));
+        let raw: Vec<i64> = s
+            .iter()
+            .filter(|c| c.q == 0)
+            .map(|c| c.t_us.div_euclid(1_000_000) - t0)
+            .collect();
+        assert_eq!(raw.first(), Some(&90));
+        assert_eq!(raw.last(), Some(&160));
+        let averaged = s.iter().filter(|c| c.q == AVERAGED).count();
+        assert!((226..=230).contains(&averaged), "{averaged}");
+        assert_eq!(s.len(), averaged + raw.len());
+        assert!(s.len() * 3 < cs.len(), "{} of {}", s.len(), cs.len());
+        assert_eq!(batches(&s[..averaged.min(50)], 5).len(), 10);
     }
 
     fn quiet() -> Settings {
@@ -434,7 +503,7 @@ mod tests {
     #[test]
     fn batches_follow_contract_v1() {
         let c = cycles(&flat(4, |_| 50.0), &quiet());
-        let b = batches(&c);
+        let b = batches(&c, 1);
         assert_eq!(b.len(), 3);
         assert!(b
             .iter()

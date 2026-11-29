@@ -35,7 +35,9 @@ One JSON object with parallel arrays, one entry per mains cycle, in time order. 
 | `t_us` | i64[] | end of each cycle (rising zero crossing), Unix time in microseconds, GPS-disciplined when the sensor has a fix, otherwise network time (`q` bit `1`); strictly increasing |
 | `hz` | f64[] | frequency of that cycle, `1 / period` |
 | `vrms` | f32[] | RMS voltage over that cycle, volts at the socket |
-| `q` | u8[] | quality bits: `1` no GPS fix (time from the local clock), `2` ADC clipped, `4` cycle interpolated |
+| `q` | u8[] | quality bits: `1` no GPS fix (time from the local clock), `2` ADC clipped, `4` cycle interpolated, `8` mean of one second (summary mode) |
+
+Summary mode cuts the radio traffic while the grid is calm. The sensor then sends one entry per second, the mean of its cycles, stamped at the middle of the second with `q` bit `8`, in a batch every 5 s. When a cycle is 0.1 Hz or more from 50 Hz, or its RMS voltage is outside 207–253 V, it sends every cycle from 10 s before to 60 s after it; a new trigger in that time extends it. Means and cycles share the same arrays in time order. A 1 s mean cannot show an oscillation above 0.5 Hz, so a sensor meant to watch faster modes sends every cycle.
 
 The ingest service rejects a whole batch when the arrays differ in length, are empty or longer than 500, when `t_us` is not strictly increasing, or when a value is not a finite number.
 

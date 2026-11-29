@@ -22,6 +22,7 @@ The physical sensor is not built in this phase. `sensor-sim` stands in for it: i
 
 - **Same contract as the hardware.** One `cycles` batch per second on `foreshock/v1/<sensor>/cycles` and a retained `status` with firmware `sim-0.1.0`.
 - **Labelled simulation.** `infra/simulate.sh` registers each virtual sensor with source kind `simulation`; ingest never changes the kind of a registered source.
+- **Summary mode.** `--summary --batch-s 5` sends 0.37 MB of JSON per hour instead of 8.6 MB for every cycle (SIMULATION: one synthetic hour of a calm 50 Hz grid with one 5 s dip to 49.85 Hz).
 - **Reproducible.** A fixed seed gives the same noise on every run.
 - **What-if scenarios.** `--mode` adds a damped oscillation of chosen frequency, damping, amplitude and time span on top of the recorded data; `--voltage` ramps the RMS voltage to a chosen level.
 
@@ -91,6 +92,8 @@ cargo run --release -p sensor-sim -- --csv data/raw/energy-charts/freq_DE-Freibu
 | `--lat`, `--lon` | | position in the `status` message |
 | `--seed` | `1` | noise seed |
 | `--per-second` | | publish one averaged value per second, like a 1 s public meter |
+| `--summary` | | contract summary mode: 1 s means while calm, every cycle from 10 s before to 60 s after a cycle 0.1 Hz off 50 Hz or outside 207–253 V |
+| `--batch-s` | `1` | seconds of data per batch, 1 to 5 |
 | `--dry-run` | | print the first two batches instead of publishing |
 
 Speeds far above 100 can overflow the broker queue of the ingest client; the tool reports how many messages the broker acknowledged.
@@ -101,8 +104,8 @@ Speeds far above 100 can overflow the broker queue of the ingest client; the too
 2. Interpolates frequency between the 1 s points with a cubic curve, so the simulated signal has no corners every second.
 3. Steps from one zero crossing to the next: each cycle lasts one over the frequency at its midpoint. Cycle times are what the sensor would timestamp.
 4. Adds each `--mode` as a damped oscillation driven only inside its time span, applies the `--voltage` ramp, then Gaussian noise on frequency and voltage.
-5. With `--per-second`, replaces the cycles of each second by their mean.
-6. Groups the cycles by second into contract batches and publishes them at QoS 1, paced by `--speed`.
+5. With `--per-second`, replaces the cycles of each second by their mean (`q` bit `8`). With `--summary`, keeps the cycles around each trigger and replaces the others by the mean of their second.
+6. Groups the cycles by `--batch-s` seconds into contract batches and publishes them at QoS 1, paced by `--speed`.
 
 ## Development
 

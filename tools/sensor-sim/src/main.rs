@@ -1,7 +1,7 @@
 use anyhow::{bail, Context, Result};
 use clap::Parser;
 use rumqttc::{AsyncClient, Event, MqttOptions, Packet, QoS};
-use sensor_sim::{batches, cycles, per_second, Injected, Ramp, Series, Settings};
+use sensor_sim::{batches, cycles, per_second, summary, Injected, Ramp, Series, Settings};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -56,6 +56,14 @@ struct Args {
         help = "publish one averaged value per second, like a 1 s public meter, instead of every cycle"
     )]
     per_second: bool,
+    #[arg(
+        long,
+        conflicts_with = "per_second",
+        help = "send 1 s averages while the grid is calm and every cycle from 10 s before to 60 s after a cycle 0.1 Hz off 50 Hz or outside 230 V +-10 %"
+    )]
+    summary: bool,
+    #[arg(long, default_value_t = 1, help = "seconds of data per batch, 1 to 5")]
+    batch_s: i64,
     #[arg(long, help = "print the first batches as JSON instead of publishing")]
     dry_run: bool,
 }
@@ -87,22 +95,35 @@ async fn main() -> Result<()> {
         seed: a.seed,
     };
     let mut measured = cycles(&series, &settings);
+    if !(1..=5).contains(&a.batch_s) {
+        bail!("--batch-s must be 1 to 5");
+    }
     if a.per_second {
         measured = per_second(&measured);
     }
-    let all = batches(&measured);
+    if a.summary {
+        measured = summary(&measured, 10, 60);
+    }
+    let all = batches(&measured, a.batch_s);
+    let bytes: usize = all
+        .iter()
+        .map(|b| serde_json::to_vec(b).map_or(0, |v| v.len()))
+        .sum();
     let total: usize = all.iter().map(|b| b.t_us.len()).sum();
     eprintln!(
-        "sensor-sim: SIMULATION {} from {}: {} {} in {} batches, noise {} mHz, {} injected mode(s)",
+        "sensor-sim: SIMULATION {} from {}: {} {} in {} batches ({} bytes of JSON), noise {} mHz, {} injected mode(s)",
         a.sensor,
         a.csv,
         total,
         if a.per_second {
             "1 s averages"
+        } else if a.summary {
+            "entries (1 s averages and cycles)"
         } else {
             "cycles"
         },
         all.len(),
+        bytes,
         a.noise_mhz,
         a.modes.len()
     );
