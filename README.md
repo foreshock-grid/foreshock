@@ -20,7 +20,7 @@
 
 ---
 
-Foreshock places inexpensive sensors at the distribution level of the power grid. Each one measures frequency every mains cycle (~50 per second, GPS-timestamped) and RMS voltage. A stability engine tracks the frequency and damping of oscillation modes in sliding windows, and a risk model turns them into a 0–100 score that explains why it went up. The alert goes to critical sites (hospitals, data centres, telecoms, industry) and to distribution operators.
+Foreshock places inexpensive sensors at the distribution level of the power grid. Each one measures frequency every mains cycle (~50 per second, timestamped by GPS or network time) and RMS voltage. A stability engine tracks the frequency and damping of oscillation modes in sliding windows, and a risk model turns them into a 0–100 score that explains why it went up. The alert goes to critical sites (hospitals, data centres, telecoms, industry) and to distribution operators.
 
 It detects instability and buys time to react. It does not predict blackouts.
 
@@ -31,7 +31,7 @@ It detects instability and buys time to react. It does not predict blackouts.
 
 - **Sees what 1 s data cannot.** Public frequency data, at one sample per second, cannot show oscillations above 0.5 Hz. The 0.63 Hz oscillation before the Iberian blackout of 28 April 2025 is invisible at that rate; per-cycle sampling shows it.
 - **Frequency and voltage.** The final collapse on 28 April was a voltage collapse, so the sensor measures both.
-- **About €30–40 per sensor.** ESP32, an enclosed CE-marked 230 V → 9 V AC transformer, a GPS module with PPS and a closed case.
+- **About €30–40 per sensor.** ESP32, an enclosed CE-marked 230 V → 9 V AC plug-in adapter and a closed case, assembled without soldering; GPS optional.
 - **Explainable score.** Each alert says which mode's damping dropped or which regime change raised the score.
 
 ## Results
@@ -66,7 +66,7 @@ infra/demo.sh
 
 ## How it works
 
-1. **Measure:** each sensor timestamps every mains zero crossing with GPS PPS and computes per-cycle frequency and RMS voltage.
+1. **Measure:** each sensor timestamps every mains zero crossing (GPS PPS when fitted, otherwise network time) and computes per-cycle frequency and RMS voltage.
 2. **Ingest:** readings stream over MQTT into a time-series database.
 3. **Estimate:** the stability engine fits oscillation modes (Prony / ARMA) over 5–20 minute sliding windows and tracks their frequency and damping.
 4. **Score:** change detection and a learned model turn the modes into a 0–100 risk score with the reason it rose.

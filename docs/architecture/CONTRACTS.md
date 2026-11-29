@@ -17,7 +17,7 @@ MQTT, broker from `infra/`. The sensor id is part of the topic, so it is never r
 
 ### cycles
 
-One JSON object with parallel arrays, one entry per mains cycle, in time order. The sensor sends one batch per second (about 50 cycles); a batch holds 1 to 500 cycles.
+One JSON object with parallel arrays, one entry per mains cycle, in time order. The sensor sends one batch every 1–5 s (about 50–250 cycles; fewer radio wake-ups at 5 s); a batch holds 1 to 500 cycles.
 
 ```json
 {
@@ -32,7 +32,7 @@ One JSON object with parallel arrays, one entry per mains cycle, in time order. 
 | Field | Type | Meaning |
 |-------|------|---------|
 | `seq` | u32 | batch counter, +1 per batch, wraps; a gap means lost batches |
-| `t_us` | i64[] | end of each cycle (rising zero crossing), Unix time in microseconds, GPS-disciplined; strictly increasing |
+| `t_us` | i64[] | end of each cycle (rising zero crossing), Unix time in microseconds, GPS-disciplined when the sensor has a fix, otherwise network time (`q` bit `1`); strictly increasing |
 | `hz` | f64[] | frequency of that cycle, `1 / period` |
 | `vrms` | f32[] | RMS voltage over that cycle, volts at the socket |
 | `q` | u8[] | quality bits: `1` no GPS fix (time from the local clock), `2` ADC clipped, `4` cycle interpolated |
