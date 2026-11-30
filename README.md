@@ -38,14 +38,16 @@ It detects instability and buys time to react. It does not predict blackouts.
 
 ## Results
 
-First measurements of the `risk` model with the alert threshold at 60, on public 1-second frequency data for Freiburg (Energy-Charts, 600 s windows):
+First measurements of the `risk` model with the alert threshold at 60, 600 s windows, on 1-second frequency data: public Energy-Charts data for Freiburg and the KIT archive for TransnetBW (Germany):
 
 | Measure | Result |
 | --- | --- |
 | Warning before the collapse at 10:33 UTC on 28 April 2025 | first alert 10:22 UTC, 11 minutes earlier (peak 70.5) |
+| Continental European oscillation, 1 Dec 2016 (0.15 Hz, KIT TransnetBW 1 s) | first alert by 10:20 UTC, within two minutes of its start at 10:18 (peak 93.0); no alarm in the rest of the month |
+| Continental European oscillation, 3 Dec 2017 (0.29 Hz, KIT TransnetBW 1 s) | mode found at 0.291 Hz; first alert 00:15 UTC, at the reported peak (peak 72.8); no alarm in the rest of the month (739 h) |
 | False alarms on normal grid data, May 2022 – Nov 2025 | 0.12 a month without days with reported oscillations (5 in 29,499 h); 0.38 with all days |
 
-One real collapse is not a validated detection rate: these numbers will change as more labelled events are added.
+One real collapse and two damped oscillations are not a validated detection rate: these numbers will change as more labelled events are added. The two earlier events show detection of an oscillation already under way, not a lead before a collapse.
 
 ## Installation
 
@@ -103,9 +105,15 @@ cargo test
 
 Standards for commits, folders, code, languages and READMEs: [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Limitations
+
+- Evaluated on three real events and public 1 s data only; 1 s data cannot show oscillations above 0.5 Hz.
+- No field sensor yet: the sensor demo is a virtual sensor replaying recorded data (simulation).
+- The alert threshold was chosen in view of the same events it is measured on.
+
 ## Acknowledgements
 
-Grid frequency data: [Energy-Charts](https://www.energy-charts.info) (Fraunhofer ISE, CC BY 4.0).
+Grid frequency data: [Energy-Charts](https://www.energy-charts.info) (Fraunhofer ISE, CC BY 4.0) and the [KIT power grid frequency archive](https://power-grid-frequency.org) (TransnetBW measurements).
 
 ## Licence
 
