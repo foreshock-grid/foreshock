@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: .github/scripts/db-upgrade.sh
-      - run: cargo test -p foreshock-ingest -p foreshock-engine -p foreshock-api -- --ignored
+      - run: cargo test -p foreshock-ingest -p foreshock-engine -p foreshock-api -- --ignored --test-threads=1
 
   dashboard:
     runs-on: ubuntu-latest
