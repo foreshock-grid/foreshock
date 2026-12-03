@@ -16,7 +16,7 @@ simulate: 299947 simulated cycles stored for fs-sim-001
 
 <sub>Real run, abridged. Every value it publishes is simulation: the input is Energy-Charts 1 s frequency measured in Freiburg (Fraunhofer ISE, CC BY 4.0) on 28 April 2025, the day of the Iberian blackout at 10:33 UTC.</sub>
 
-The physical sensor is not built in this phase. `sensor-sim` stands in for it: it turns a 1 s frequency series into the measurements a sensor would make at every mains cycle and publishes them on the [sensor contract](../../docs/architecture/CONTRACTS.md), so the ingest service, the database, the engine and the dashboard run unchanged on the path a real sensor will use.
+The physical sensor is not built in this phase. `sensor-sim` stands in for it: it turns a 1 s frequency series into the measurements a sensor would make at every mains cycle and publishes them on the [sensor contract](../../docs/CONTRACTS.md), so the ingest service, the database, the engine and the dashboard run unchanged on the path a real sensor will use.
 
 ## Highlights
 

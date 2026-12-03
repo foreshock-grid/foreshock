@@ -22,7 +22,7 @@ $ curl -s 'http://127.0.0.1:8080/api/samples?source=energy-charts:DE-Freiburg&fr
 
 <sub>A local run on Energy-Charts 1 s frequency for 28 April 2025: 40 minutes asked at 600 points come back as 4 s averages.</sub>
 
-A small HTTP server over the TimescaleDB schema. It implements the [dashboard API contract](../../docs/architecture/CONTRACTS.md#6-dashboard-api-database--dashboard-v1) (read-only), serves a plain status page at `/status` and, optionally, the built dashboard from the same address. Its only write is an alert acknowledgement from the status page.
+A small HTTP server over the TimescaleDB schema. It implements the [dashboard API contract](../../docs/CONTRACTS.md#6-dashboard-api-database--dashboard-v1) (read-only), serves a plain status page at `/status` and, optionally, the built dashboard from the same address. Its only write is an alert acknowledgement from the status page.
 
 ## Highlights
 
@@ -47,7 +47,7 @@ A small HTTP server over the TimescaleDB schema. It implements the [dashboard AP
 | `--notify-lang` | `FORESHOCK_NOTIFY_LANG` or `en` | `en` or `pt` for the messages |
 
 `/status` is for people, not programs. To name a sensor: `psql -d foreshock -c "UPDATE sources SET name = 'Kitchen' WHERE id = 'fs-kitchen'"` (1 to 40 characters).
-The JSON routes and fields are in the [contract](../../docs/architecture/CONTRACTS.md#6-dashboard-api-database--dashboard-v1).
+The JSON routes and fields are in the [contract](../../docs/CONTRACTS.md#6-dashboard-api-database--dashboard-v1).
 
 ## Development
 

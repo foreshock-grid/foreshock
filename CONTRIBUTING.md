@@ -40,12 +40,12 @@ CI ([check-commits.sh](.github/scripts/check-commits.sh)) fails any push whose a
 
 ## 3. Folder architecture
 
-The layout in [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) is fixed. A new top-level folder, or moving an existing one, is a team decision taken before the change.
+The layout in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is fixed. A new top-level folder, or moving an existing one, is a team decision taken before the change.
 
-- Deployable units: `services/<name>/` (backend), `apps/<name>/` (user-facing), `firmware/<device>/`.
+- Deployable units: `services/<name>/` (backend), `apps/<name>/` (user-facing), `sensor/` (hardware and, in `sensor/firmware/`, its firmware).
 - Developer tools: `tools/<name>/`.
 - Code shared by services and tools: `libs/<name>/`.
-- Each unit has its own `README.md`, build file and tests.
+- Each unit has its own build file and tests. Each top-level unit has a `README.md`; small units are documented in their parent's README (`libs/README.md`) or in `docs/` (`tools/fetch-energy-charts` in docs/DATA.md).
 
 ## 4. Code
 
@@ -60,7 +60,7 @@ The fastest practical language for each part: C++20 by default, C where C++ adds
 
 | Part | Language | Why |
 |------|----------|-----|
-| `firmware/` | C (ESP-IDF) | ESP-IDF is a C framework; deterministic timing for zero crossings |
+| `sensor/firmware/` | C (ESP-IDF) | ESP-IDF is a C framework; deterministic timing for zero crossings |
 | `services/ingest` | C++20 | MQTT and untrusted input parsed into typed, bounded structs; no GC pauses |
 | `services/engine` | C++20 | numerical hot loops (Prony / ARMA) at native speed |
 | `services/api` | C++20 | one toolchain and one database client (libpq) with the engine |
@@ -92,5 +92,5 @@ Rules: at most ~150 lines (depth goes to `docs/`); no `·` separators anywhere (
 
 - Every number in documentation or results has a recorded source. Simulated data is always labelled as simulation.
 - Wording: "instability detection", never "blackout prediction".
-- Never commit data files, secrets (`.env`) or build output. Record dataset provenance in [data/README.md](data/README.md).
+- Never commit data files, secrets (`.env`) or build output. Record dataset provenance in [docs/DATA.md](docs/DATA.md).
 - Hardware: only the enclosed, CE-marked transformer touches 230 V.

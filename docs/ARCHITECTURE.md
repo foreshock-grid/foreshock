@@ -3,7 +3,7 @@
 Owner: trick230. Interfaces between the parts: [CONTRACTS.md](CONTRACTS.md).
 
 ```
-ESP32 sensor (firmware/sensor)
+ESP32 sensor (sensor/)
   per-cycle frequency (zero crossings, GPS PPS time) + RMS voltage
         |
         | MQTT, foreshock/v1/<sensor>/cycles
@@ -33,20 +33,19 @@ dashboard (apps/dashboard, TypeScript)
 
 | Path | Contents | Owner |
 |------|----------|-------|
-| `firmware/sensor/` | ESP32 firmware | Markley807 |
-| `hardware/sensor/` | BOM, schematic, enclosure, safety | Markley807 |
+| `sensor/` | ESP32 sensor: BOM, schematic, enclosure, safety, firmware | Markley807 |
 | `services/ingest/` | MQTT → database | trick230 |
 | `services/engine/` | data path (trick230); mode estimation, risk score, evaluation (Markley807) | trick230 / Markley807 |
 | `services/api/` | read-only HTTP API for the dashboard | trick230 |
 | `apps/dashboard/` | dashboard and reconstruction mode | trick230 |
 | `infra/` | local stack (MQTT broker, database schema) | trick230 |
-| `data/` | dataset provenance; data itself not versioned | KuroTori21 |
+| `data/` | local datasets, never versioned; provenance in [DATA.md](DATA.md) | KuroTori21 |
 | `tools/` | developer tools, e.g. `fetch-energy-charts` | KuroTori21 / trick230 |
 | `libs/` | C++ code shared by the services and tools (number formatting, parsing, Postgres handle) and the pinned HTTP server library | trick230 |
 | `brand/` | logo and identity | trick230 |
-| `docs/architecture/` | this overview, contracts, design notes | trick230 |
+| `docs/` | this overview, [contracts](CONTRACTS.md), [dataset provenance](DATA.md) | trick230 |
 
-Languages per part: [CONTRIBUTING.md](../../CONTRIBUTING.md#5-languages).
+Languages per part: [CONTRIBUTING.md](../CONTRIBUTING.md#5-languages).
 
 ## Open choices
 

@@ -1,6 +1,6 @@
 # Data
 
-Large data files are never committed. Raw downloads go to `data/raw/` and derived files to `data/processed/` (both ignored by git). Record each dataset here: what, where from, licence, date fetched, by whom.
+Dataset provenance and the download tool. Large data files are never committed. Raw downloads go to `data/raw/` and derived files to `data/processed/` (both ignored by git). Record each dataset here: what, where from, licence, date fetched, by whom.
 
 | Dataset | Origin | Licence | Fetched | By | Local path |
 |---------|--------|---------|---------|----|------------|
@@ -17,3 +17,14 @@ Large data files are never committed. Raw downloads go to `data/raw/` and derive
 | Natural Earth 1:50m Admin 0 Countries v5.1.2 (map outlines) | `https://github.com/nvkelso/natural-earth-vector` | public domain | 2026-11-28 | trick230 | generated from it and committed as a dashboard asset: `apps/dashboard/src/basemap.json` (115 kB, 38 kB gzipped); the source file is not kept |
 
 The demo places `energy-charts:DE-Freiburg` at 47.99° N, 7.85° E, the centre of the city of Freiburg, not the exact position of the meter.
+
+## Download tool
+
+[`tools/fetch-energy-charts`](../tools/fetch-energy-charts) downloads grid frequency from the Energy-Charts API (Fraunhofer ISE, CC BY 4.0):
+
+```bash
+cmake --preset release && cmake --build build --target fetch-energy-charts
+build/bin/fetch-energy-charts --region DE-Freiburg --start 2025-04-28T10:00Z --end 2025-04-28T10:40Z --out data/raw/energy-charts
+```
+
+Without options it fetches 28 April 2025, 10:00–10:40 UTC (the blackout was at 10:33 UTC, 11:33 in Portugal), region `DE-Freiburg` (the only one the API offers; 1 s data from 1 May 2022, measured at Fraunhofer ISE in Freiburg). It writes the raw JSON response and a CSV (`unix_seconds,hz`, empty value for gaps) and prints the sample count and step. Written in C17 with libcurl and cJSON; tests: `ctest --preset release -R fetch-energy-charts`. Record each download in the table above.

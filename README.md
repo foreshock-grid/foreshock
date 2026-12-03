@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/logo/foreshock-mark-white.png">
-  <img src="brand/logo/foreshock-mark-black.png" alt="Foreshock" width="132">
+  <source media="(prefers-color-scheme: dark)" srcset="brand/foreshock-mark-white.png">
+  <img src="brand/foreshock-mark-black.png" alt="Foreshock" width="132">
 </picture>
 
 <h1>foreshock</h1>
@@ -95,17 +95,16 @@ cmake --preset asan && cmake --build build-asan && ctest --preset asan
 
 | Path | Contents |
 |------|----------|
-| `firmware/sensor/` | ESP32 sensor firmware |
-| `hardware/sensor/` | Bill of materials, schematic, safety |
+| `sensor/` | ESP32 sensor: bill of materials, schematic, safety, firmware |
 | `services/ingest/` | MQTT → time-series database |
 | `services/engine/` | Oscillation-mode estimation and risk score |
 | `services/api/` | Read-only HTTP API for the dashboard and the phone status page |
 | `apps/dashboard/` | Frequency and score charts, live and 28 April reconstruction |
 | `infra/` | Local stack (MQTT broker, TimescaleDB) |
-| `data/` | Dataset provenance (data itself is not versioned) |
-| `tools/` | Developer tools (dataset download) |
+| `tools/` | Dataset download and the virtual sensor |
+| `libs/` | C++ code shared by the services and tools |
 | `brand/` | Logo and identity |
-| `docs/` | [Architecture overview](docs/architecture/OVERVIEW.md) |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [contracts](docs/CONTRACTS.md), [dataset provenance](docs/DATA.md) |
 
 Standards for commits, folders, code, languages and READMEs: [CONTRIBUTING.md](CONTRIBUTING.md).
 

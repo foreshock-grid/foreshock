@@ -18,7 +18,7 @@ Requirements: Docker, Node.js and the C/C++ build tools in the [root README](../
 
 ## Database
 
-The database schema is [`db/001_schema.sql`](db/001_schema.sql) ([storage contract](../docs/architecture/CONTRACTS.md#2-storage-ingest-data-loaders--engine-dashboard-v1)), and [`db/002_compression.sql`](db/002_compression.sql) compresses samples older than 7 days; both are applied when the database volume is first created. To apply them to an existing volume: `docker compose -f infra/docker-compose.yml exec -T db psql -U foreshock foreshock < infra/db/001_schema.sql`, then the same with `002_compression.sql` (safe to repeat: it creates missing tables and leaves existing ones as they are). After a change to an existing table, recreate the volume with `docker compose -f infra/docker-compose.yml down -v` (this deletes the local data).
+The database schema is [`db/001_schema.sql`](db/001_schema.sql) ([storage contract](../docs/CONTRACTS.md#2-storage-ingest-data-loaders--engine-dashboard-v1)), and [`db/002_compression.sql`](db/002_compression.sql) compresses samples older than 7 days; both are applied when the database volume is first created. To apply them to an existing volume: `docker compose -f infra/docker-compose.yml exec -T db psql -U foreshock foreshock < infra/db/001_schema.sql`, then the same with `002_compression.sql` (safe to repeat: it creates missing tables and leaves existing ones as they are). After a change to an existing table, recreate the volume with `docker compose -f infra/docker-compose.yml down -v` (this deletes the local data).
 
 Development only: anonymous MQTT and a default database password. Set `POSTGRES_PASSWORD` in `.env` for anything shared.
 

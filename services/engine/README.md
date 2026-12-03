@@ -23,7 +23,7 @@ engine: 13 window(s) scored, 0 skipped
 
 <sub>Real run, abridged: Energy-Charts 1 s frequency measured in Freiburg (Fraunhofer ISE, CC BY 4.0) on 28 April 2025, the day of the Iberian blackout at 10:33 UTC. Each line is the 10-minute window ending at that time.</sub>
 
-The engine reads one source from the database (or, with `--follow`, every live sensor), cuts it into sliding windows on a uniform time grid, passes each window to a model and writes the result to the `scores` table. The window and score formats are the [engine contracts](../../docs/architecture/CONTRACTS.md#3-engine-input-database--engine-v1); the same code path serves 1 s public data and 50 Hz sensor cycles.
+The engine reads one source from the database (or, with `--follow`, every live sensor), cuts it into sliding windows on a uniform time grid, passes each window to a model and writes the result to the `scores` table. The window and score formats are the [engine contracts](../../docs/CONTRACTS.md#3-engine-input-database--engine-v1); the same code path serves 1 s public data and 50 Hz sensor cycles.
 
 ## Highlights
 
@@ -81,7 +81,7 @@ Each round takes the sensors with `kind = 'sensor'` seen in the last 2 minutes, 
 
 ### Evaluation
 
-Once the engine has scored the range of every labelled period in `events` ([contract](../../docs/architecture/CONTRACTS.md#5-evaluation-set-data--engine-v1)):
+Once the engine has scored the range of every labelled period in `events` ([contract](../../docs/CONTRACTS.md#5-evaluation-set-data--engine-v1)):
 
 ```bash
 build/bin/foreshock-evaluate --model band-power --threshold 20,50,60 --detail

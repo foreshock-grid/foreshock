@@ -22,7 +22,7 @@ ingest: stopped after 4 stored message(s)
 
 <sub>A local run with hand-published test messages: one status, three batches with a gap in `seq`, and one invalid batch.</sub>
 
-The ingest service subscribes to every Foreshock sensor, checks each message against the [sensor message contract](../../docs/architecture/CONTRACTS.md#1-sensor-message-firmware--ingest-v1) and writes the cycles to the `samples` table of the [storage contract](../../docs/architecture/CONTRACTS.md#2-storage-ingest-data-loaders--engine-dashboard-v1).
+The ingest service subscribes to every Foreshock sensor, checks each message against the [sensor message contract](../../docs/CONTRACTS.md#1-sensor-message-firmware--ingest-v1) and writes the cycles to the `samples` table of the [storage contract](../../docs/CONTRACTS.md#2-storage-ingest-data-loaders--engine-dashboard-v1).
 
 ## Highlights
 
