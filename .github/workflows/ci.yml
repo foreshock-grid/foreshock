@@ -20,8 +20,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build clang-format clang-tidy libcurl4-openssl-dev libcjson-dev libmosquitto-dev libcli11-dev libpq-dev nlohmann-json3-dev libgtest-dev libcpp-httplib-dev
-      - run: git ls-files '*.c' '*.h' '*.cpp' '*.hpp' | xargs -r clang-format --dry-run --Werror
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build clang-format clang-tidy libcurl4-openssl-dev libcjson-dev libmosquitto-dev libcli11-dev libpq-dev nlohmann-json3-dev libgtest-dev
+      - run: git ls-files '*.c' '*.h' '*.cpp' '*.hpp' ':!libs/httplib' | xargs -r clang-format --dry-run --Werror
       - run: cmake --preset release && cmake --build --preset release && ctest --preset release
       - run: git ls-files '*.c' '*.cpp' | xargs -r clang-tidy -p build
       - run: cmake --preset asan && cmake --build --preset asan && ctest --preset asan
@@ -53,7 +53,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: .github/scripts/db-upgrade.sh
       - run: cargo test -p foreshock-ingest -p foreshock-engine -p foreshock-api -- --ignored --test-threads=1
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build libcurl4-openssl-dev libcjson-dev libmosquitto-dev libcli11-dev libpq-dev nlohmann-json3-dev libgtest-dev libcpp-httplib-dev
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build libcurl4-openssl-dev libcjson-dev libmosquitto-dev libcli11-dev libpq-dev nlohmann-json3-dev libgtest-dev
       - run: cmake --preset release && cmake --build --preset release && ctest --preset release -L db
 
   dashboard:

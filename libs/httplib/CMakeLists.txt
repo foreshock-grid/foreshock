@@ -1,0 +1,4 @@
+find_package(Threads REQUIRED)
+add_library(foreshock_httplib INTERFACE)
+target_include_directories(foreshock_httplib SYSTEM INTERFACE include)
+target_link_libraries(foreshock_httplib INTERFACE Threads::Threads)

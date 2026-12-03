@@ -1,6 +1,5 @@
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(CLI11 CONFIG REQUIRED)
-pkg_check_modules(HTTPLIB REQUIRED IMPORTED_TARGET cpp-httplib)
 pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl)
 
 add_library(api_core STATIC
@@ -13,7 +12,7 @@ add_library(api_core STATIC
     src/text.cpp)
 target_include_directories(api_core PUBLIC src)
 target_link_libraries(api_core PUBLIC foreshock_core foreshock_pg nlohmann_json::nlohmann_json
-                      PkgConfig::HTTPLIB PkgConfig::CURL)
+                      foreshock_httplib PkgConfig::CURL)
 
 add_executable(foreshock-api src/main.cpp)
 target_link_libraries(foreshock-api PRIVATE api_core CLI11::CLI11)

@@ -39,6 +39,7 @@ if(FORESHOCK_TESTS)
 endif()
 
 add_subdirectory(libs/core)
+add_subdirectory(libs/httplib)
 add_subdirectory(tools/fetch-energy-charts)
 add_subdirectory(tools/sensor-sim)
 add_subdirectory(services/ingest)
