@@ -3,7 +3,7 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)
-images=${1:-${FORESHOCK_OS_WORK:-$repo/target/os}/qemu/images}
+images=${1:-${FORESHOCK_OS_WORK:-$repo/build/os}/qemu/images}
 sim=${SENSOR_SIM:-$repo/build/bin/sensor-sim}
 tmp=$(mktemp -d)
 log=$tmp/serial.log
@@ -11,7 +11,7 @@ qemu_pid=
 
 finish() {
   [ -n "$qemu_pid" ] && kill "$qemu_pid" 2>/dev/null || true
-  cp "$log" "${FORESHOCK_OS_LOG:-$repo/target/os-qemu-serial.log}" 2>/dev/null || true
+  cp "$log" "${FORESHOCK_OS_LOG:-$repo/build/os/qemu-serial.log}" 2>/dev/null || true
   rm -rf "$tmp"
 }
 trap finish EXIT

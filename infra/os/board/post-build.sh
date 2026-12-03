@@ -3,13 +3,11 @@ set -eu
 
 t=$1
 repo=$(cd "$BR2_EXTERNAL_FORESHOCK_PATH/../.." && pwd)
-bin=${FORESHOCK_BIN_DIR:-$repo/target/aarch64-unknown-linux-gnu/release}
 dash=${FORESHOCK_DASHBOARD_DIR:-$repo/apps/dashboard/dist}
 site=$repo/infra/site
 
 for b in foreshock-ingest foreshock-engine foreshock-api; do
-  [ -x "$bin/$b" ] || { echo "missing $bin/$b: build it with infra/os/build.sh" >&2; exit 1; }
-  install -D -m 0755 "$bin/$b" "$t/usr/local/bin/$b"
+  [ -x "$t/usr/local/bin/$b" ] || { echo "missing /usr/local/bin/$b: build the image with infra/os/build.sh" >&2; exit 1; }
 done
 [ -f "$dash/index.html" ] || { echo "missing $dash/index.html" >&2; exit 1; }
 rm -rf "$t/usr/local/share/foreshock/dashboard"

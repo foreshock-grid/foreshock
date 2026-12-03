@@ -5,17 +5,6 @@ on:
   push:
 
 jobs:
-  rust:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - run: cargo fmt --all --check
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
-
   native:
     runs-on: ubuntu-24.04
     steps:
@@ -50,9 +39,7 @@ jobs:
       FORESHOCK_TEST_DB: host=localhost user=foreshock password=foreshock-dev dbname=foreshock
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
       - run: .github/scripts/db-upgrade.sh
-      - run: cargo test -p foreshock-ingest -p foreshock-engine -p foreshock-api -- --ignored --test-threads=1
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build libcurl4-openssl-dev libcjson-dev libmosquitto-dev libcli11-dev libpq-dev nlohmann-json3-dev libgtest-dev
       - run: cmake --preset release && cmake --build --preset release && ctest --preset release -L db
 

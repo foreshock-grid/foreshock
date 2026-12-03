@@ -50,13 +50,13 @@ The layout in [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) is 
 ## 4. Code
 
 - **No comments in code**, including docstrings and commented-out code. Names, types and small functions carry the meaning; explanations belong in the unit's README or in `docs/`.
-- Formatter and linter clean, enforced in CI: `clang-format` and `clang-tidy` with warnings as errors (C and C++; `.clang-format`, `.clang-tidy`), `cargo fmt` and `cargo clippy -D warnings` (Rust, until its removal), `prettier` and `eslint` (TypeScript).
+- Formatter and linter clean, enforced in CI: `clang-format` and `clang-tidy` with warnings as errors (C and C++; `.clang-format`, `.clang-tidy`), `prettier` and `eslint` (TypeScript).
 - Tests next to the code they cover; every `fix` adds a test that fails without it.
 - Performance claims are measured (before and after, at least two interleaved runs) and stated in the pull request.
 
 ## 5. Languages
 
-The fastest practical language for each part: C++20 by default, C where C++ adds nothing in speed, size, safety or stability. Build: CMake (`CMakePresets.json`), binaries in `build/bin/`; every test also passes under the `asan` preset (AddressSanitizer, UBSan). Rust is being replaced part by part. A different language is a team decision.
+The fastest practical language for each part: C++20 by default, C where C++ adds nothing in speed, size, safety or stability. Build: CMake (`CMakePresets.json`), binaries in `build/bin/`; every test also passes under the `asan` preset (AddressSanitizer, UBSan). A different language is a team decision.
 
 | Part | Language | Why |
 |------|----------|-----|

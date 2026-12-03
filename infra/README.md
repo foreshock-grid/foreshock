@@ -14,7 +14,7 @@ One command starts the database, loads 28 April 2025 frequency for Freiburg (dow
 infra/demo.sh
 ```
 
-Requirements: Docker, Rust and Node.js. It is safe to repeat: samples already loaded are skipped and scores are replaced. Ctrl+C stops the API; the database keeps running.
+Requirements: Docker, Node.js and the C/C++ build tools in the [root README](../README.md#installation). It is safe to repeat: samples already loaded are skipped and scores are replaced. Ctrl+C stops the API; the database keeps running.
 
 ## Database
 
@@ -26,7 +26,7 @@ Development only: anonymous MQTT and a default database password. Set `POSTGRES_
 
 The product runs on one small Debian or Ubuntu computer at the site, as native services without Docker: Mosquitto, PostgreSQL, `foreshock-ingest`, `foreshock-api` (which also serves the dashboard) and `foreshock-engine`, which finds every sensor seen in the last two minutes and scores its latest 10-minute window every 10 seconds (`FORESHOCK_ENGINE_STEP_S`). On a Raspberry Pi the same services also come as a ready card image with a minimal operating system: see [os](os/README.md).
 
-On a build computer with Rust and Node.js, `infra/site/bundle.sh` makes one file, `target/foreshock-site-<arch>.tar.gz` (about 3 MB), with the binaries, the dashboard and these scripts, for the build computer's architecture. For a Raspberry Pi (64-bit Raspberry Pi OS or Ubuntu), build on x86-64 with `infra/site/bundle.sh aarch64-unknown-linux-gnu` after `sudo apt install gcc-aarch64-linux-gnu` and `rustup target add aarch64-unknown-linux-gnu`; the binaries need glibc 2.35 or newer. On the box itself nothing else is needed:
+On a build computer with the C/C++ build tools and Node.js, `infra/site/bundle.sh` makes one file, `build/foreshock-site-<arch>.tar.gz` (about 1 MB), with the binaries, the dashboard and these scripts, for the build computer's architecture. For a Raspberry Pi (64-bit Raspberry Pi OS or Ubuntu), run it on the Pi itself or on another arm64 computer, or use the [card image](os/README.md). The box needs the same or a newer Debian or Ubuntu release than the build computer. On the box itself nothing else is needed:
 
 ```bash
 tar -xzf foreshock-site-aarch64.tar.gz

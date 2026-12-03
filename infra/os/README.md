@@ -24,14 +24,14 @@ Image size and boot time: not measured yet.
 
 ## Build
 
-On Linux (the host packages Buildroot needs, plus `gcc-aarch64-linux-gnu`, Rust with the `aarch64-unknown-linux-gnu` target and Node 22):
+On Linux (the host packages Buildroot needs and Node 22; Buildroot builds its own aarch64 toolchain and compiles the services as the `foreshock` package in [`package/`](package/foreshock)):
 
 ```console
 $ infra/os/build.sh zero2w
 $ infra/os/build.sh qemu && infra/os/test-qemu.sh
 ```
 
-The image is `target/os/<board>/images/sdcard.img` (`rootfs.ext4` and `Image` for `qemu`). `build.sh <board> config` only writes the configuration. A full build takes an hour or more and several GB of disk. The `OS image` workflow builds all three boards and keeps the card images as artifacts.
+The image is `build/os/<board>/images/sdcard.img` (`rootfs.ext4` and `Image` for `qemu`). `build.sh <board> config` only writes the configuration. A full build takes an hour or more and several GB of disk. The `OS image` workflow builds all three boards and keeps the card images as artifacts.
 
 ## Use
 

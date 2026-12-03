@@ -3,19 +3,21 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)
-bin_dir=${BIN_DIR:-$repo/target/release}
+bin_dir=${BIN_DIR:-$repo/build/bin}
 dashboard_dir=${DASHBOARD_DIR:-$repo/apps/dashboard/dist}
 
 [ "$(id -u)" -eq 0 ] || { echo "run as root: sudo $0" >&2; exit 1; }
 for b in foreshock-ingest foreshock-engine foreshock-api; do
-  [ -x "$bin_dir/$b" ] || { echo "missing $bin_dir/$b: cargo build --release -p foreshock-ingest -p foreshock-engine -p foreshock-api (or set BIN_DIR)" >&2; exit 1; }
+  [ -x "$bin_dir/$b" ] || { echo "missing $bin_dir/$b: cmake --preset release && cmake --build build --target foreshock-ingest foreshock-engine foreshock-api (or set BIN_DIR)" >&2; exit 1; }
 done
 [ -f "$dashboard_dir/index.html" ] || { echo "missing $dashboard_dir: cd apps/dashboard && npm ci && npm run build (or set DASHBOARD_DIR)" >&2; exit 1; }
 
 with_systemd=0
 [ -d /run/systemd/system ] && with_systemd=1
 
-apt-get install -y --no-install-recommends mosquitto postgresql
+curl_pkg=libcurl4t64
+apt-cache show "$curl_pkg" >/dev/null 2>&1 || curl_pkg=libcurl4
+apt-get install -y --no-install-recommends mosquitto postgresql libpq5 "$curl_pkg"
 pg_version=$(ls /usr/lib/postgresql | sort -n | tail -1)
 timescale_pkg="timescaledb-2-postgresql-$pg_version"
 if apt-cache show "$timescale_pkg" >/dev/null 2>&1; then

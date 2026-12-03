@@ -32,7 +32,8 @@ The quickest start is [`infra/demo.sh`](../../infra/README.md#demo), which loads
 
 ```bash
 cd apps/dashboard && npm ci && npm run build && cd ../..
-cargo run --release -p foreshock-api -- --dashboard apps/dashboard/dist
+cmake --preset release && cmake --build build --target foreshock-api
+build/bin/foreshock-api --dashboard apps/dashboard/dist
 ```
 
 Then open http://127.0.0.1:8080. For development with hot reload, keep the API running and use `npm run dev` in `apps/dashboard`; it proxies `/api` to `FORESHOCK_API` (default `http://127.0.0.1:8080`).

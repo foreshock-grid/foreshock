@@ -11,7 +11,7 @@
 
 <p>
   <a href="https://github.com/foreshock-grid/foreshock/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/foreshock-grid/foreshock/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Rust" src="https://img.shields.io/badge/Rust-stable-000000?logo=rust">
+  <img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white">
   <img alt="ESP32" src="https://img.shields.io/badge/ESP32-ESP--IDF-E7352C?logo=espressif&logoColor=white">
   <img alt="Licence" src="https://img.shields.io/badge/licence-all%20rights%20reserved-lightgrey">
 </p>
@@ -51,7 +51,11 @@ One real collapse and two damped oscillations are not a validated detection rate
 
 ## Installation
 
-Requirements: CMake, a C/C++20 compiler with libcurl and cJSON, Rust (stable), Docker.
+Requirements: Docker, and CMake 3.25 or newer, Ninja and GCC 12 or newer with the libraries below (Debian or Ubuntu):
+
+```bash
+sudo apt install cmake ninja-build g++ libcurl4-openssl-dev libcjson-dev libmosquitto-dev libcli11-dev libpq-dev nlohmann-json3-dev libgtest-dev
+```
 
 Download 28 April 2025 frequency (Germany, Energy-Charts, CC BY 4.0):
 
@@ -87,9 +91,6 @@ To run it permanently at a site, without Docker, as system services on one Debia
 ```bash
 cmake --preset release && cmake --build build && ctest --preset release
 cmake --preset asan && cmake --build build-asan && ctest --preset asan
-cargo fmt --all --check
-cargo clippy --all-targets -- -D warnings
-cargo test
 ```
 
 | Path | Contents |

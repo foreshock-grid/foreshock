@@ -7,6 +7,9 @@ on:
     paths:
       - infra/os/**
       - infra/site/**
+      - libs/**
+      - services/**
+      - CMakeLists.txt
       - .github/workflows/os-image.yml
 
 jobs:
@@ -28,10 +31,7 @@ jobs:
       - name: Host packages
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q gcc-aarch64-linux-gnu qemu-system-arm build-essential rsync bc cpio unzip file
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-unknown-linux-gnu
+          sudo apt-get install -y -q qemu-system-arm build-essential rsync bc cpio unzip file
       - uses: actions/setup-node@v4
         with:
           node-version: 22

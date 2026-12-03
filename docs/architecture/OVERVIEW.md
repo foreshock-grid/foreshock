@@ -8,7 +8,7 @@ ESP32 sensor (firmware/sensor)
         |
         | MQTT, foreshock/v1/<sensor>/cycles
         v
-ingest service (services/ingest, Rust)
+ingest service (services/ingest, C++)
         |
         v
 TimescaleDB (schema infra/db, local stack in infra/)
@@ -22,7 +22,7 @@ risk model (services/engine)
   CUSUM / regime models + learned model -> score 0-100 with explanation
         |
         v
-API (services/api, Rust): HTTP JSON over the database, serves the dashboard
+API (services/api, C++): HTTP JSON over the database, serves the dashboard
         |
         v
 dashboard (apps/dashboard, TypeScript)

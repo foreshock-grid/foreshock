@@ -131,5 +131,5 @@ A new model implements `Model` in `src/model.hpp` and is added to the `--model` 
 | `src/evaluate.*` | alarms, lead time and false-alarm rate, unit-tested |
 | `src/bin/evaluate.cpp` | `foreshock-evaluate` command line |
 | `src/time.*` | UTC formatting |
-| `src/num.*` | Rust-compatible numeric helpers (integer powers, saturating casts) |
+| `src/num.*` | Numeric helpers (integer powers, saturating casts) |
 | `tests/` | unit tests and the database test (GoogleTest; skipped without `FORESHOCK_TEST_DB`) |
