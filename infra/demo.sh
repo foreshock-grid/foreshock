@@ -44,4 +44,5 @@ echo "demo: building the dashboard"
 (cd apps/dashboard && { [[ -d node_modules ]] || npm ci --silent; } && npm run -s build >/dev/null)
 
 echo "demo: open http://127.0.0.1:8080 and press Ctrl+C to stop"
-exec cargo run -q --release -p foreshock-api -- --dashboard apps/dashboard/dist
+cmake --build build --target foreshock-api >/dev/null
+exec build/bin/foreshock-api --dashboard apps/dashboard/dist

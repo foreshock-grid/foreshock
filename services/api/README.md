@@ -5,12 +5,13 @@
 **Serves sources, samples, scores and labelled events from the database to the dashboard.**
 
 [![ci](https://github.com/foreshock-grid/foreshock/actions/workflows/ci.yml/badge.svg)](https://github.com/foreshock-grid/foreshock/actions/workflows/ci.yml)
-![Rust](https://img.shields.io/badge/rust-2021-b7410e)
+![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus)
 
 </div>
 
 ```console
-$ cargo run --release -p foreshock-api -- --dashboard apps/dashboard/dist
+$ cmake --preset release && cmake --build build --target foreshock-api
+$ build/bin/foreshock-api --dashboard apps/dashboard/dist
 api: http://127.0.0.1:8080
 $ curl -s 'http://127.0.0.1:8080/api/samples?source=energy-charts:DE-Freiburg&from=2025-04-28T10:00Z&to=2025-04-28T10:40Z&points=600' | jq '{bucket_us, n: (.t_us | length)}'
 {
@@ -51,14 +52,19 @@ The JSON routes and fields are in the [contract](../../docs/architecture/CONTRAC
 ## Development
 
 ```bash
-cargo test -p foreshock-api
-FORESHOCK_TEST_DB="host=localhost user=foreshock password=foreshock-dev dbname=foreshock" cargo test -p foreshock-api -- --ignored
+cmake --preset release && cmake --build build && ctest --preset release -R foreshock-api
+FORESHOCK_TEST_DB="host=localhost user=foreshock password=foreshock-dev dbname=foreshock" ctest --preset release -L db
+cmake --preset asan && cmake --build build-asan && ctest --preset asan -R foreshock-api
 ```
 
 | Path | Contents |
 |------|----------|
-| `src/db.rs` | queries and bucket size |
-| `src/routes.rs` | routes and errors |
-| `src/status.rs` | status page, unit-tested |
-| `src/main.rs` | command line and server |
-| `tests/db.rs` | database test |
+| `src/db.*` | queries and bucket size |
+| `src/routes.*` | routes and errors |
+| `src/files.*` | static dashboard files: paths, types, ranges, conditional requests |
+| `src/json.*` | JSON responses and the `modes` parser |
+| `src/status.*` | status page, unit-tested |
+| `src/notify.*` | notifications and ntfy client, unit-tested |
+| `src/text.*` | UTF-8, query and form decoding |
+| `src/main.cpp` | command line and server |
+| `tests/` | unit tests and the database test (GoogleTest; skipped without `FORESHOCK_TEST_DB`) |
