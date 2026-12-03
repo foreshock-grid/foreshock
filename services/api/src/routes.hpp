@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <filesystem>
 #include <optional>
 #include <span>
 #include <string>
@@ -18,8 +17,7 @@ void fill(Db& db, Profile profile, std::span<const Latest> latest, std::vector<C
 
 class Api {
   public:
-    Api(Db& db, Profile profile, std::optional<std::filesystem::path> dashboard)
-        : db_(db), profile_(profile), dashboard_(std::move(dashboard)) {}
+    Api(Db& db, Profile profile) : db_(db), profile_(profile) {}
 
     HttpResponse handle(const HttpRequest& req);
 
@@ -36,7 +34,6 @@ class Api {
 
     Db& db_;
     Profile profile_;
-    std::optional<std::filesystem::path> dashboard_;
 };
 
 }

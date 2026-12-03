@@ -5,7 +5,6 @@
 #include <chrono>
 #include <csignal>
 #include <cstdio>
-#include <filesystem>
 #include <memory>
 #include <optional>
 #include <set>
@@ -14,7 +13,6 @@
 #include <thread>
 
 #include "db.hpp"
-#include "files.hpp"
 #include "notify.hpp"
 #include "routes.hpp"
 #include "status.hpp"
@@ -172,11 +170,12 @@ int run(const Args& a) {
         topics = a.notify ? parse_topics(*a.notify) : defaults(*profile);
         std::fputs("api: notifications on\n", stderr);
     }
-    std::optional<std::filesystem::path> dashboard;
-    if (a.dashboard) dashboard = std::filesystem::path(*a.dashboard);
-    Api api(*db, *profile, dashboard);
+    Api api(*db, *profile);
     httplib::Server svr;
     install(svr, api);
+    if (a.dashboard && !svr.set_mount_point("/", *a.dashboard)) {
+        throw std::runtime_error("dashboard directory not found: " + *a.dashboard);
+    }
     auto where = split_listen(a.listen);
     bool bound = false;
     if (where) {

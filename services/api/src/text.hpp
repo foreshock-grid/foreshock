@@ -18,6 +18,7 @@ std::size_t count_chars(std::string_view s);
 std::string fixed(double v, int precision);
 std::string percent_decode(std::string_view s, bool plus_as_space);
 std::string to_ascii_lower(std::string_view s);
+std::string http_date(std::int64_t unix_seconds);
 bool is_visible_ascii(std::string_view s);
 
 using Pair = std::pair<std::string, std::string>;

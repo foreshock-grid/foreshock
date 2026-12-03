@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <ctime>
 
 namespace api {
 namespace {
@@ -256,6 +257,15 @@ Bound bind_fields(const std::vector<Pair>& pairs, std::span<const Spec> specs) {
         }
     }
     return b;
+}
+
+std::string http_date(std::int64_t unix_seconds) {
+    std::time_t t = static_cast<std::time_t>(unix_seconds);
+    std::tm tm{};
+    gmtime_r(&t, &tm);
+    std::array<char, 64> buffer{};
+    std::size_t n = std::strftime(buffer.data(), buffer.size(), "%a, %d %b %Y %H:%M:%S GMT", &tm);
+    return std::string(buffer.data(), n);
 }
 
 }

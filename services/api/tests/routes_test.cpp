@@ -45,6 +45,10 @@ TEST(Query, ReportsTheFirstProblem) {
     EXPECT_EQ(ok.number, 7U);
 }
 
+TEST(Text, HttpDatesAreRfc7231) {
+    EXPECT_EQ(http_date(784111777), "Sun, 06 Nov 1994 08:49:37 GMT");
+}
+
 TEST(Text, Utf8IsRepairedAndTrimmed) {
     EXPECT_EQ(from_utf8_lossy("a\xC3"), "a\xEF\xBF\xBD");
     EXPECT_EQ(from_utf8_lossy("\xF0\x9F\x98"), "\xEF\xBF\xBD");

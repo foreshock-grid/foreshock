@@ -4,7 +4,6 @@ pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl)
 
 add_library(api_core STATIC
     src/db.cpp
-    src/files.cpp
     src/json.cpp
     src/notify.cpp
     src/routes.cpp
@@ -20,7 +19,6 @@ target_link_libraries(foreshock-api PRIVATE api_core CLI11::CLI11)
 if(FORESHOCK_TESTS)
     add_executable(foreshock-api-test
         tests/db_test.cpp
-        tests/files_test.cpp
         tests/notify_test.cpp
         tests/routes_test.cpp
         tests/status_test.cpp)

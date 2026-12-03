@@ -61,7 +61,6 @@ cmake --preset asan && cmake --build build-asan && ctest --preset asan -R foresh
 |------|----------|
 | `src/db.*` | queries and bucket size |
 | `src/routes.*` | routes and errors |
-| `src/files.*` | static dashboard files: paths, types, ranges, conditional requests |
 | `src/json.*` | JSON responses and the `modes` parser |
 | `src/status.*` | status page, unit-tested |
 | `src/notify.*` | notifications and ntfy client, unit-tested |

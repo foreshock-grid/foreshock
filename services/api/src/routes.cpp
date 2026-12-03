@@ -6,7 +6,6 @@
 #include <exception>
 #include <stdexcept>
 
-#include "files.hpp"
 #include "json.hpp"
 #include "text.hpp"
 
@@ -186,7 +185,6 @@ HttpResponse Api::route(const HttpRequest& req) {
         r.headers.emplace_back("allow", "GET,HEAD,POST");
         return r;
     }
-    if (dashboard_) return serve_dir(*dashboard_, req);
     HttpResponse r;
     r.status = 404;
     return r;
