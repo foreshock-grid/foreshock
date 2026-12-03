@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <limits>
 
 #include "foreshock/parse.hpp"
@@ -37,6 +38,15 @@ TEST(Parse, NumbersLikeRust) {
     EXPECT_EQ(foreshock::parse_int("42"), 42);
     EXPECT_FALSE(foreshock::parse_int("4.2"));
     EXPECT_EQ(foreshock::trim("  a \r"), "a");
+}
+
+TEST(Parse, FloatsLikeRust) {
+    EXPECT_EQ(foreshock::parse_float("0.1"), 0.1F);
+    EXPECT_EQ(foreshock::parse_float("+50"), 50.0F);
+    EXPECT_EQ(foreshock::parse_float("1e50"), std::numeric_limits<float>::infinity());
+    EXPECT_EQ(foreshock::parse_float("-inf"), -std::numeric_limits<float>::infinity());
+    EXPECT_TRUE(std::isnan(foreshock::parse_float("NaN").value_or(0.0F)));
+    EXPECT_FALSE(foreshock::parse_float("1,5"));
 }
 
 }

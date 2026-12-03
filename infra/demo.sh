@@ -38,7 +38,7 @@ echo "demo: loading $source_id"
 } | "${compose[@]}" exec -T db psql -q -h 127.0.0.1 -v ON_ERROR_STOP=1 -U foreshock -d foreshock
 
 echo "demo: scoring 10-minute windows every 5 minutes"
-cargo run -q --release -p foreshock-engine -- --source "$source_id" --from 2025-04-28T09:40Z --to "$end" --step-s 300
+cmake --preset release >/dev/null && cmake --build build --target foreshock-engine >/dev/null && build/bin/foreshock-engine --source "$source_id" --from 2025-04-28T09:40Z --to "$end" --step-s 300
 
 echo "demo: building the dashboard"
 (cd apps/dashboard && { [[ -d node_modules ]] || npm ci --silent; } && npm run -s build >/dev/null)

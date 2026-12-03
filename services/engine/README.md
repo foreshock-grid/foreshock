@@ -5,12 +5,12 @@
 **Scores grid frequency in sliding windows so that instability shows up as a rising number.**
 
 [![ci](https://github.com/foreshock-grid/foreshock/actions/workflows/ci.yml/badge.svg)](https://github.com/foreshock-grid/foreshock/actions/workflows/ci.yml)
-![Rust](https://img.shields.io/badge/rust-2021-b7410e)
+![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus)
 
 </div>
 
 ```console
-$ cargo run --release -p foreshock-engine -- --source energy-charts:DE-Freiburg --from 2025-04-28T09:40Z --to 2025-04-28T10:40Z --step-s 300
+$ build/bin/foreshock-engine --source energy-charts:DE-Freiburg --from 2025-04-28T09:40Z --to 2025-04-28T10:40Z --step-s 300
 engine: energy-charts:DE-Freiburg 4203 samples at 1 Hz, model band-power, window 600 s, step 300 s
 2025-04-28 09:40:00Z    8.4  8 % of 0.05–0.5 Hz power is in 0.15–0.25 Hz; strongest component 0.070 Hz
 2025-04-28 09:55:00Z    6.4  6 % of 0.05–0.5 Hz power is in 0.15–0.25 Hz; strongest component 0.050 Hz
@@ -56,7 +56,8 @@ Energy-Charts publishes frequency only, so the measured day has no voltage and `
 Load samples for a source into the database (sensors through the ingest service, public datasets through the loaders), then:
 
 ```bash
-cargo run --release -p foreshock-engine -- --source energy-charts:DE-Freiburg --from 2025-04-28T09:40Z --to 2025-04-28T10:40Z
+cmake --preset release && cmake --build build --target foreshock-engine foreshock-evaluate
+build/bin/foreshock-engine --source energy-charts:DE-Freiburg --from 2025-04-28T09:40Z --to 2025-04-28T10:40Z
 ```
 
 | Flag | Default | Meaning |
@@ -73,7 +74,7 @@ cargo run --release -p foreshock-engine -- --source energy-charts:DE-Freiburg --
 Live mode, as the site box runs it (`foreshock-engine.service` passes `FORESHOCK_ENGINE_MODEL` and `FORESHOCK_ENGINE_STEP_S` from `foreshock.env`: `risk`, 10 s):
 
 ```bash
-cargo run --release -p foreshock-engine -- --follow --model risk --step-s 10
+build/bin/foreshock-engine --follow --model risk --step-s 10
 ```
 
 Each round takes the sensors with `kind = 'sensor'` seen in the last 2 minutes, adds their new samples to an in-memory buffer of one window plus margin, and scores the window that ends at the last whole second of the newest sample. A sensor whose newest sample has not reached a new second is left for the next round. After the round, each sensor scored in it also gets a row with model `<model>-confirmed` (`risk-confirmed`), compared with the latest score of every other live sensor whose window ends within 60 s of its own: its own score when the highest of them is as high or higher, otherwise that score; when no other sensor has such a score it is the sensor's own score, marked as not confirmed. The dashboard alert of a sensor with `-confirmed` scores takes only those. A skipped window is logged once until the reason changes.
@@ -83,7 +84,7 @@ Each round takes the sensors with `kind = 'sensor'` seen in the last 2 minutes, 
 Once the engine has scored the range of every labelled period in `events` ([contract](../../docs/architecture/CONTRACTS.md#5-evaluation-set-data--engine-v1)):
 
 ```bash
-cargo run --release -p foreshock-engine --bin foreshock-evaluate -- --model band-power --threshold 20,50,60 --detail
+build/bin/foreshock-evaluate --model band-power --threshold 20,50,60 --detail
 ```
 
 Each event is evaluated on every source with scores in its range; a score's time is its window's end. For an `instability` event, the first window at or above the threshold that ends before the event's end is the alarm, and the lead time runs from that window's end to the event's end; a source with no such window is a miss. An alarm already raised by the first window is flagged in `--detail`, because its lead depends on where the event was labelled to start. For a `normal` event, every rise to or above the threshold is one false alarm (a first window already above counts as one), counted per 30 days of scored time: the part of the event covered by the scored windows, so gaps without scores do not count. Sources with samples but no scores in an event's range, and events with no samples at all, are listed and left out. Overlapping events are reported, since their shared windows count in both.
@@ -110,23 +111,25 @@ Each event is evaluated on every source with scores in its range; a score's time
 ## Development
 
 ```bash
-cargo test -p foreshock-engine
-FORESHOCK_TEST_DB="host=localhost user=foreshock password=foreshock-dev dbname=foreshock" cargo test -p foreshock-engine -- --ignored
+cmake --preset release && cmake --build build && ctest --preset release -R foreshock-engine
+FORESHOCK_TEST_DB="host=localhost user=foreshock password=foreshock-dev dbname=foreshock" ctest --preset release -L db
+cmake --preset asan && cmake --build build-asan && ctest --preset asan -R foreshock-engine
 ```
 
-A new model implements `Model` in `src/model.rs` and is added to the `--model` match in `src/main.rs`.
+A new model implements `Model` in `src/model.hpp` and is added to the `--model` choice in `src/main.cpp`.
 
 | Path | Contents |
 |------|----------|
-| `src/window.rs` | windows and resampling |
-| `src/model.rs` | `Model` trait, `Assessment`, `Mode` |
-| `src/band_power.rs` | baseline model |
-| `src/prony.rs` | mode estimator: autoregressive fit, polynomial roots, damping |
-| `src/voltage.rs` | voltage deviation from 230 V against the EN 50160 band |
-| `src/risk.rs` | risk score combining mode damping, band power and voltage |
-| `src/store.rs` | database reads and score writes |
-| `src/main.rs` | command line and window loop |
-| `src/evaluate.rs` | alarms, lead time and false-alarm rate, unit-tested |
-| `src/bin/evaluate.rs` | `foreshock-evaluate` command line |
-| `src/time.rs` | UTC formatting |
-| `tests/store.rs` | database test |
+| `src/window.*` | windows and resampling |
+| `src/model.hpp` | `Model` trait, `Assessment`, `Mode` |
+| `src/band_power.*` | baseline model |
+| `src/prony.*` | mode estimator: autoregressive fit, polynomial roots, damping |
+| `src/voltage.*` | voltage deviation from 230 V against the EN 50160 band |
+| `src/risk.*` | risk score combining mode damping, band power and voltage |
+| `src/store.*` | database reads and score writes |
+| `src/main.cpp` | command line and window loop |
+| `src/evaluate.*` | alarms, lead time and false-alarm rate, unit-tested |
+| `src/bin/evaluate.cpp` | `foreshock-evaluate` command line |
+| `src/time.*` | UTC formatting |
+| `src/num.*` | Rust-compatible numeric helpers (integer powers, saturating casts) |
+| `tests/` | unit tests and the database test (GoogleTest; skipped without `FORESHOCK_TEST_DB`) |

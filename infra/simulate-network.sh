@@ -27,8 +27,7 @@ done
 if [[ ! -f "$csv" ]]; then
   cmake --preset release >/dev/null && cmake --build build --target fetch-energy-charts >/dev/null && build/bin/fetch-energy-charts --region DE-Freiburg --start "$start" --end "$end" --out "$dir"
 fi
-cargo build -q --release -p foreshock-engine
-cmake --preset release >/dev/null && cmake --build build --target sensor-sim foreshock-ingest >/dev/null
+cmake --preset release >/dev/null && cmake --build build --target sensor-sim foreshock-ingest foreshock-engine >/dev/null
 
 build/bin/foreshock-ingest --client-id ingest-fs-net &
 ingest=$!
@@ -64,7 +63,7 @@ kill "$ingest" 2>/dev/null || true
 
 for row in "${sensors[@]}"; do
   read -r id _ <<<"$row"
-  ./target/release/foreshock-engine --source "$id" --from 2025-04-28T09:10Z --to "$end" --step-s 60 --model risk >/dev/null
+  build/bin/foreshock-engine --source "$id" --from 2025-04-28T09:10Z --to "$end" --step-s 60 --model risk >/dev/null
 done
 
 echo "simulate-network: first risk alert (60) and strongest mode in the window ending 10:08 UTC"

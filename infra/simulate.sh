@@ -32,8 +32,7 @@ if [[ ! -f "$csv" ]]; then
   cmake --preset release >/dev/null && cmake --build build --target fetch-energy-charts >/dev/null && build/bin/fetch-energy-charts --region DE-Freiburg --start "$start" --end "$end" --out "$dir"
 fi
 
-cargo build -q --release -p foreshock-engine
-cmake --preset release >/dev/null && cmake --build build --target sensor-sim foreshock-ingest >/dev/null
+cmake --preset release >/dev/null && cmake --build build --target sensor-sim foreshock-ingest foreshock-engine >/dev/null
 
 echo "simulate: registering $sensor as a simulation source"
 "${psql[@]}" -c "INSERT INTO sources (id, kind, region, lat, lon, rate_hz, licence) VALUES ('$sensor', 'simulation', '$region', 47.99, 7.85, 50, 'simulation; input Energy-Charts CC BY 4.0') ON CONFLICT (id) DO UPDATE SET kind = 'simulation', region = EXCLUDED.region;"
@@ -58,7 +57,7 @@ kill "$ingest" 2>/dev/null || true
 echo "simulate: $n simulated cycles stored for $sensor"
 
 echo "simulate: risk score, 10-minute windows every minute"
-./target/release/foreshock-engine --source "$sensor" --from 2025-04-28T09:10Z --to "$end" --step-s 60 --model prony >/dev/null
-./target/release/foreshock-engine --source "$sensor" --from 2025-04-28T09:10Z --to "$end" --step-s 60 --model voltage >/dev/null
-./target/release/foreshock-engine --source "$sensor" --from 2025-04-28T09:10Z --to "$end" --step-s 60 --model risk
+build/bin/foreshock-engine --source "$sensor" --from 2025-04-28T09:10Z --to "$end" --step-s 60 --model prony >/dev/null
+build/bin/foreshock-engine --source "$sensor" --from 2025-04-28T09:10Z --to "$end" --step-s 60 --model voltage >/dev/null
+build/bin/foreshock-engine --source "$sensor" --from 2025-04-28T09:10Z --to "$end" --step-s 60 --model risk
 echo "simulate: open the dashboard with infra/demo.sh to see $sensor next to the measured source"
