@@ -9,7 +9,7 @@
 
 namespace {
 
-TEST(Number, JsonMatchesSerde) {
+TEST(Number, JsonIsShortestRoundTrip) {
     EXPECT_EQ(foreshock::json_number(50.0), "50.0");
     EXPECT_EQ(foreshock::json_number(-0.0), "-0.0");
     EXPECT_EQ(foreshock::json_number(0.00001), "0.00001");
@@ -22,14 +22,14 @@ TEST(Number, JsonMatchesSerde) {
     EXPECT_EQ(foreshock::json_number(1e15F), "1e+15");
 }
 
-TEST(Number, DisplayMatchesRust) {
+TEST(Number, DisplayIsShortestRoundTrip) {
     EXPECT_EQ(foreshock::display_number(1.0), "1");
     EXPECT_EQ(foreshock::display_number(50.01), "50.01");
     EXPECT_EQ(foreshock::display_number(1e21), "1000000000000000000000");
     EXPECT_EQ(foreshock::display_number(0.000015), "0.000015");
 }
 
-TEST(Parse, NumbersLikeRust) {
+TEST(Parse, WholeFieldNumbers) {
     EXPECT_EQ(foreshock::parse_double("+1.5"), 1.5);
     EXPECT_EQ(foreshock::parse_double("-2"), -2.0);
     EXPECT_FALSE(foreshock::parse_double("1.5x"));
@@ -40,7 +40,7 @@ TEST(Parse, NumbersLikeRust) {
     EXPECT_EQ(foreshock::trim("  a \r"), "a");
 }
 
-TEST(Parse, FloatsLikeRust) {
+TEST(Parse, WholeFieldFloats) {
     EXPECT_EQ(foreshock::parse_float("0.1"), 0.1F);
     EXPECT_EQ(foreshock::parse_float("+50"), 50.0F);
     EXPECT_EQ(foreshock::parse_float("1e50"), std::numeric_limits<float>::infinity());
