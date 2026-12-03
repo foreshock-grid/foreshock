@@ -42,6 +42,7 @@ dashboard (apps/dashboard, TypeScript)
 | `infra/` | local stack (MQTT broker, database schema) | trick230 |
 | `data/` | dataset provenance; data itself not versioned | KuroTori21 |
 | `tools/` | developer tools, e.g. `fetch-energy-charts` | KuroTori21 / trick230 |
+| `libs/` | C++ code shared by the services and tools (number formatting, parsing) | trick230 |
 | `brand/` | logo and identity | trick230 |
 | `docs/architecture/` | this overview, contracts, design notes | trick230 |
 

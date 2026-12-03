@@ -76,7 +76,8 @@ infra/simulate.sh
 The tool alone:
 
 ```bash
-cargo run --release -p sensor-sim -- --csv data/raw/energy-charts/freq_DE-Freiburg_2025-04-28T0900Z_2025-04-28T1040Z.csv --speed 100
+cmake --preset release && cmake --build build --target sensor-sim
+build/bin/sensor-sim --csv data/raw/energy-charts/freq_DE-Freiburg_2025-04-28T0900Z_2025-04-28T1040Z.csv --speed 100
 ```
 
 | Flag | Default | Meaning |
@@ -89,7 +90,7 @@ cargo run --release -p sensor-sim -- --csv data/raw/energy-charts/freq_DE-Freibu
 | `--vrms`, `--vrms-noise` | `230`, `0.3` | simulated RMS voltage and its noise, V |
 | `--mode` | | `HZ:DAMPING:AMPLITUDE_MHZ:FROM_UNIX:TO_UNIX`, repeatable |
 | `--voltage` | | `VOLTS:FROM_UNIX:TO_UNIX`: linear ramp from `--vrms` to `VOLTS`, then held |
-| `--lat`, `--lon` | | position in the `status` message |
+| `--lat`, `--lon` | | position in the `status` message (`--lon=-9.1` or `--lon -9.1`) |
 | `--seed` | `1` | noise seed |
 | `--per-second` | | publish one averaged value per second, like a 1 s public meter |
 | `--summary` | | contract summary mode: 1 s means while calm, every cycle from 10 s before to 60 s after a cycle 0.1 Hz off 50 Hz or outside 207–253 V |
@@ -110,13 +111,17 @@ The broker configurations in `infra/` queue up to 64 MB for the ingest client (a
 
 ## Development
 
+C++20 with libmosquitto and CLI11; JSON numbers are written in the shortest form that reads back to the same value.
+
 ```bash
-cargo test -p sensor-sim
+cmake --preset release && cmake --build build && ctest --preset release -R sensor-sim
+cmake --preset asan && cmake --build build-asan && ctest --preset asan -R sensor-sim
 ```
 
 | Path | Contents |
 |------|----------|
-| `src/lib.rs` | series, interpolation, cycle generation, injected modes, batches |
-| `src/main.rs` | command line and MQTT publishing |
+| `src/sim.hpp`, `src/sim.cpp` | series, interpolation, cycle generation, injected modes, batches |
+| `src/main.cpp` | command line and MQTT publishing |
+| `tests/sim_test.cpp` | unit tests (GoogleTest) |
 | `../../infra/simulate.sh` | demo: stack, registration as simulation, replay, scores |
 | `../../infra/simulate-network.sh` | four virtual sensors around a local oscillation |

@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build clang-format clang-tidy libcurl4-openssl-dev libcjson-dev libgtest-dev
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build clang-format clang-tidy libcurl4-openssl-dev libcjson-dev libmosquitto-dev libcli11-dev libgtest-dev
       - run: git ls-files '*.c' '*.h' '*.cpp' '*.hpp' | xargs -r clang-format --dry-run --Werror
       - run: cmake --preset release && cmake --build --preset release && ctest --preset release
       - run: git ls-files '*.c' '*.cpp' | xargs -r clang-tidy -p build

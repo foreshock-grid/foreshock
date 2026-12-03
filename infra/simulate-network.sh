@@ -27,7 +27,8 @@ done
 if [[ ! -f "$csv" ]]; then
   cmake --preset release >/dev/null && cmake --build build --target fetch-energy-charts >/dev/null && build/bin/fetch-energy-charts --region DE-Freiburg --start "$start" --end "$end" --out "$dir"
 fi
-cargo build -q --release -p foreshock-ingest -p sensor-sim -p foreshock-engine
+cargo build -q --release -p foreshock-ingest -p foreshock-engine
+cmake --preset release >/dev/null && cmake --build build --target sensor-sim >/dev/null
 
 ./target/release/foreshock-ingest --client-id ingest-fs-net &
 ingest=$!
@@ -49,7 +50,7 @@ for row in "${sensors[@]}"; do
   if [[ "$mhz" != "0" ]]; then
     modes=(--mode "0.63:0.01:$mhz:$from:$to")
   fi
-  ./target/release/sensor-sim --csv "$csv" --sensor "$id" --speed "$speed" --lat="$lat" --lon="$lon" --seed 7 "${modes[@]}" "${extra[@]}"
+  build/bin/sensor-sim --csv "$csv" --sensor "$id" --speed "$speed" --lat="$lat" --lon="$lon" --seed 7 "${modes[@]}" "${extra[@]}"
 done
 
 last=-1

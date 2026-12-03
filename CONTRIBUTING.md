@@ -44,6 +44,7 @@ The layout in [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) is 
 
 - Deployable units: `services/<name>/` (backend), `apps/<name>/` (user-facing), `firmware/<device>/`.
 - Developer tools: `tools/<name>/`.
+- Code shared by services and tools: `libs/<name>/`.
 - Each unit has its own `README.md`, build file and tests.
 
 ## 4. Code

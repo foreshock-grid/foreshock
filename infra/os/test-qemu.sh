@@ -4,7 +4,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)
 images=${1:-${FORESHOCK_OS_WORK:-$repo/target/os}/qemu/images}
-sim=${SENSOR_SIM:-$repo/target/release/sensor-sim}
+sim=${SENSOR_SIM:-$repo/build/bin/sensor-sim}
 tmp=$(mktemp -d)
 log=$tmp/serial.log
 qemu_pid=
@@ -16,7 +16,7 @@ finish() {
 }
 trap finish EXIT
 
-[ -x "$sim" ] || (cd "$repo" && cargo build --release -p sensor-sim)
+[ -x "$sim" ] || (cd "$repo" && cmake --preset release >/dev/null && cmake --build build --target sensor-sim)
 
 root=$images/rootfs.ext4
 size=$(( $(stat -L -c %s "$root") / 1048576 ))
