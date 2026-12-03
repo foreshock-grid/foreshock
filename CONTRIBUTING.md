@@ -49,23 +49,24 @@ The layout in [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) is 
 ## 4. Code
 
 - **No comments in code**, including docstrings and commented-out code. Names, types and small functions carry the meaning; explanations belong in the unit's README or in `docs/`.
-- Formatter and linter clean, enforced in CI: `cargo fmt` and `cargo clippy -D warnings` (Rust), `clang-format` (C++), `prettier` and `eslint` (TypeScript).
+- Formatter and linter clean, enforced in CI: `clang-format` and `clang-tidy` with warnings as errors (C and C++; `.clang-format`, `.clang-tidy`), `cargo fmt` and `cargo clippy -D warnings` (Rust, until its removal), `prettier` and `eslint` (TypeScript).
 - Tests next to the code they cover; every `fix` adds a test that fails without it.
 - Performance claims are measured (before and after, at least two interleaved runs) and stated in the pull request.
 
 ## 5. Languages
 
-The fastest practical language for each part. A different language is a team decision.
+The fastest practical language for each part: C++20 by default, C where C++ adds nothing in speed, size, safety or stability. Build: CMake (`CMakePresets.json`), binaries in `build/bin/`; every test also passes under the `asan` preset (AddressSanitizer, UBSan). Rust is being replaced part by part. A different language is a team decision.
 
 | Part | Language | Why |
 |------|----------|-----|
-| `firmware/` | C++ (ESP-IDF) | native on the ESP32, deterministic timing for zero crossings |
-| `services/ingest` | Rust | zero-cost abstractions, no GC pauses on the hot path |
-| `services/engine` | Rust | numerical hot loops (Prony / ARMA) at native speed |
-| `services/api` | Rust | one toolchain and one database client with the engine |
-| `tools/` | Rust | one toolchain with the services |
-| `apps/dashboard` | TypeScript | the only native language of the browser; heavy compute stays in Rust (server or WebAssembly) |
-| `infra/` | Bash, Docker Compose | glue only: start the stack and chain the Rust tools, no logic of its own |
+| `firmware/` | C (ESP-IDF) | ESP-IDF is a C framework; deterministic timing for zero crossings |
+| `services/ingest` | C++20 | MQTT and untrusted input parsed into typed, bounded structs; no GC pauses |
+| `services/engine` | C++20 | numerical hot loops (Prony / ARMA) at native speed |
+| `services/api` | C++20 | one toolchain and one database client (libpq) with the engine |
+| `tools/sensor-sim` | C++20 | one toolchain with the services |
+| `tools/fetch-energy-charts` | C17 | one HTTP request and a CSV; C++ adds nothing |
+| `apps/dashboard` | TypeScript | the only native language of the browser; heavy compute stays on the server |
+| `infra/` | Bash, Docker Compose | glue only: start the stack and chain the native tools, no logic of its own |
 | Database | SQL (TimescaleDB or ClickHouse) | |
 
 ## 6. READMEs

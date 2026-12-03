@@ -5,6 +5,7 @@ data/processed/
 *.zip
 
 build/
+build-asan/
 target/
 __pycache__/
 *.pyc

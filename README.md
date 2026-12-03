@@ -51,12 +51,13 @@ One real collapse and two damped oscillations are not a validated detection rate
 
 ## Installation
 
-Requirements: Rust (stable), Docker.
+Requirements: CMake, a C/C++20 compiler with libcurl and cJSON, Rust (stable), Docker.
 
 Download 28 April 2025 frequency (Germany, Energy-Charts, CC BY 4.0):
 
 ```bash
-cargo run --release -p fetch-energy-charts
+cmake --preset release && cmake --build build
+build/bin/fetch-energy-charts
 ```
 
 Start the local stack (MQTT broker and TimescaleDB):
@@ -84,6 +85,8 @@ To run it permanently at a site, without Docker, as system services on one Debia
 ## Development
 
 ```bash
+cmake --preset release && cmake --build build && ctest --preset release
+cmake --preset asan && cmake --build build-asan && ctest --preset asan
 cargo fmt --all --check
 cargo clippy --all-targets -- -D warnings
 cargo test

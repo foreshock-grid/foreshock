@@ -25,7 +25,7 @@ for _ in $(seq 120); do
   sleep 1
 done
 if [[ ! -f "$csv" ]]; then
-  cargo run -q --release -p fetch-energy-charts -- --region DE-Freiburg --start "$start" --end "$end" --out "$dir"
+  cmake --preset release >/dev/null && cmake --build build --target fetch-energy-charts >/dev/null && build/bin/fetch-energy-charts --region DE-Freiburg --start "$start" --end "$end" --out "$dir"
 fi
 cargo build -q --release -p foreshock-ingest -p sensor-sim -p foreshock-engine
 

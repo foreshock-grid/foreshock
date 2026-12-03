@@ -24,7 +24,7 @@ wait_for "${compose[@]}" exec -T db psql -q -h 127.0.0.1 -U foreshock -d foresho
 
 if [[ ! -f "$csv" ]]; then
   echo "demo: downloading Energy-Charts frequency, $start to $end"
-  cargo run -q --release -p fetch-energy-charts -- --region DE-Freiburg --start "$start" --end "$end" --out "$dir"
+  cmake --preset release >/dev/null && cmake --build build --target fetch-energy-charts >/dev/null && build/bin/fetch-energy-charts --region DE-Freiburg --start "$start" --end "$end" --out "$dir"
 fi
 
 echo "demo: loading $source_id"

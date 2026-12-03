@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["services/api", "services/engine", "services/ingest", "tools/fetch-energy-charts", "tools/sensor-sim"]
+members = ["services/api", "services/engine", "services/ingest", "tools/sensor-sim"]
 
 [workspace.package]
 edition = "2021"
