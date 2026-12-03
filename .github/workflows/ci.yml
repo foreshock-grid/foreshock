@@ -27,7 +27,7 @@ jobs:
       - run: cmake --preset asan && cmake --build --preset asan && ctest --preset asan
 
   database:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       db:
         image: timescale/timescaledb:latest-pg16

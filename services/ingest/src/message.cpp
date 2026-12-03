@@ -6,6 +6,7 @@
 #include <limits>
 #include <nlohmann/json.hpp>
 #include <set>
+#include <utility>
 
 namespace ingest {
 namespace {
@@ -42,7 +43,7 @@ std::optional<Json> parse_object(std::string_view payload,
         error = "duplicate field";
         return std::nullopt;
     }
-    return value;
+    return std::optional<Json>(std::in_place, std::move(value));
 }
 
 template <typename T>
