@@ -32,14 +32,14 @@ if [[ ! -f "$csv" ]]; then
   cmake --preset release >/dev/null && cmake --build build --target fetch-energy-charts >/dev/null && build/bin/fetch-energy-charts --region DE-Freiburg --start "$start" --end "$end" --out "$dir"
 fi
 
-cargo build -q --release -p foreshock-ingest -p foreshock-engine
-cmake --preset release >/dev/null && cmake --build build --target sensor-sim >/dev/null
+cargo build -q --release -p foreshock-engine
+cmake --preset release >/dev/null && cmake --build build --target sensor-sim foreshock-ingest >/dev/null
 
 echo "simulate: registering $sensor as a simulation source"
 "${psql[@]}" -c "INSERT INTO sources (id, kind, region, lat, lon, rate_hz, licence) VALUES ('$sensor', 'simulation', '$region', 47.99, 7.85, 50, 'simulation; input Energy-Charts CC BY 4.0') ON CONFLICT (id) DO UPDATE SET kind = 'simulation', region = EXCLUDED.region;"
 "${psql[@]}" -c "DELETE FROM samples WHERE source = '$sensor'; DELETE FROM scores WHERE source = '$sensor';"
 
-./target/release/foreshock-ingest --client-id "ingest-$sensor" &
+build/bin/foreshock-ingest --client-id "ingest-$sensor" &
 ingest=$!
 trap 'kill $ingest 2>/dev/null || true' EXIT
 sleep 2

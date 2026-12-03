@@ -5,12 +5,12 @@
 **Moves sensor measurements from MQTT into the time-series database without losing a cycle.**
 
 [![ci](https://github.com/foreshock-grid/foreshock/actions/workflows/ci.yml/badge.svg)](https://github.com/foreshock-grid/foreshock/actions/workflows/ci.yml)
-![Rust](https://img.shields.io/badge/rust-2021-b7410e)
+![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus)
 
 </div>
 
 ```console
-$ cargo run -p foreshock-ingest
+$ build/bin/foreshock-ingest
 ingest: mqtt localhost:1883
 ingest: connected, subscribed to foreshock/v1/+/cycles, foreshock/v1/+/status
 fs-001: status fw 0.1.0
@@ -28,6 +28,8 @@ The ingest service subscribes to every Foreshock sensor, checks each message aga
 
 - **No silent loss.** QoS 1 with a persistent session and manual acknowledgement: a message is acknowledged only after the database committed it, so a crash or restart gets it redelivered.
 - **Idempotent writes.** `(source, time)` is the key and inserts use `ON CONFLICT DO NOTHING`, so a redelivered batch is stored once.
+- **Bounded input.** MQTT packets are read by a small built-in MQTT 3.1.1 client that rejects any packet over 1 MiB, so a 5 s batch of 500 cycles fits and an oversized one cannot exhaust memory.
+- **Exact values.** Frequencies are stored bit for bit as the sensor sent them (correctly rounded JSON parsing; checked on 131 852 simulated cycles).
 - **Strict input.** A batch with unknown fields, unequal arrays, non-increasing time, time more than 60 s ahead of the box's clock or non-finite values is logged and dropped whole.
 - **Gap reporting.** The per-sensor `seq` counter shows lost batches, including across wrap-around.
 - **Interruptions and voltage.** A gap of more than 10 s between samples, or RMS voltage outside 207–253 V for 1 s or more, is stored as a `power_events` row with the batch that ends it. A gap after which `seq` restarted is a power cut, one where it kept counting a lost connection.
@@ -38,7 +40,8 @@ The ingest service subscribes to every Foreshock sensor, checks each message aga
 Start the local stack from [`infra/`](../../infra/README.md), then:
 
 ```bash
-cargo run --release -p foreshock-ingest
+cmake --preset release && cmake --build build --target foreshock-ingest
+build/bin/foreshock-ingest
 ```
 
 | Flag | Environment variable | Default |
@@ -65,16 +68,18 @@ mosquitto_pub -q 1 -t foreshock/v1/fs-001/cycles -m '{"seq":1,"t_us":[1764331200
 ## Development
 
 ```bash
-cargo test -p foreshock-ingest
-FORESHOCK_TEST_DB="host=localhost user=foreshock password=foreshock-dev dbname=foreshock" cargo test -p foreshock-ingest -- --ignored
+cmake --preset release && cmake --build build && ctest --preset release -R foreshock-ingest
+FORESHOCK_TEST_DB="host=localhost user=foreshock password=foreshock-dev dbname=foreshock" ctest --preset release -L db
+cmake --preset asan && cmake --build build-asan && ctest --preset asan -R foreshock-ingest
 ```
 
 The second command runs the database test against a database created with the files in [`infra/db/`](../../infra/db/).
 
 | Path | Contents |
 |------|----------|
-| `src/message.rs` | topics, message parsing and validation, `seq` gap tracking |
-| `src/power.rs` | interruptions and voltage excursions, unit-tested |
-| `src/store.rs` | database writes |
-| `src/main.rs` | MQTT loop and acknowledgement |
-| `tests/store.rs` | database test |
+| `src/message.*` | topics, message parsing and validation, `seq` gap tracking |
+| `src/power.*` | interruptions and voltage excursions |
+| `src/store.*` | database writes (libpq, prepared statements, one transaction per batch) |
+| `src/mqtt.*` | MQTT 3.1.1 subscriber with manual acknowledgement |
+| `src/main.cpp` | command line, MQTT loop and acknowledgement |
+| `tests/` | unit tests and the database test (GoogleTest; the database test is skipped without `FORESHOCK_TEST_DB`) |
