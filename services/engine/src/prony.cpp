@@ -154,6 +154,48 @@ std::vector<Mode> modes(std::span<const double> y_in, double rate_hz, std::size_
     return out;
 }
 
+double band_kurtosis(std::span<const double> y_in, double hz, double rate_hz, double half_width_hz,
+                     double on_fraction) {
+    const double pi = std::numbers::pi;
+    std::vector<double> y = detrend(y_in);
+    auto len = std::max<std::size_t>(to_usize(std::round(rate_hz / half_width_hz)), 1);
+    if (y.size() < 2 * len) return std::nan("");
+    double w = 2.0 * pi * hz / rate_hz;
+    std::vector<double> re(y.size() + 1, 0.0);
+    std::vector<double> im(y.size() + 1, 0.0);
+    for (std::size_t n = 0; n < y.size(); ++n) {
+        double ph = w * static_cast<double>(n);
+        re[n + 1] = re[n] + y[n] * std::cos(ph);
+        im[n + 1] = im[n] - y[n] * std::sin(ph);
+    }
+    std::vector<double> b;
+    std::vector<double> e;
+    b.reserve(y.size() - len + 1);
+    e.reserve(y.size() - len + 1);
+    double l = static_cast<double>(len);
+    for (std::size_t n = 0; n + len <= y.size(); ++n) {
+        double a_re = (re[n + len] - re[n]) / l;
+        double a_im = (im[n + len] - im[n]) / l;
+        double ph = w * (static_cast<double>(n) + (l - 1.0) / 2.0);
+        b.push_back(2.0 * (a_re * std::cos(ph) - a_im * std::sin(ph)));
+        e.push_back(std::hypot(a_re, a_im));
+    }
+    double floor = on_fraction * *std::max_element(e.begin(), e.end());
+    double m2 = 0.0;
+    double m4 = 0.0;
+    std::size_t on = 0;
+    for (std::size_t n = 0; n < b.size(); ++n) {
+        if (e[n] <= floor) continue;
+        double d = b[n] * b[n];
+        m2 += d;
+        m4 += d * d;
+        ++on;
+    }
+    if (on < 2 * len) return std::nan("");
+    if (!(m2 > 0.0)) return std::nan("");
+    return static_cast<double>(on) * m4 / (m2 * m2);
+}
+
 std::size_t Prony::order(double rate_hz) const {
     return std::max<std::size_t>(to_usize(std::round(order_per_hz * rate_hz)), 4);
 }
@@ -164,8 +206,9 @@ Assessment Prony::assess(const Window& w) const {
     std::size_t factor = std::max<std::size_t>(to_usize(std::floor(w.rate_hz / fit_rate_hz)), 1);
     double rate = w.rate_hz / static_cast<double>(factor);
     std::pair<double, double> b{band.first, std::fmin(band.second, 0.45 * rate)};
+    std::vector<double> y = decimate(w.hz, factor);
     std::vector<Mode> found;
-    for (const Mode& m : modes(decimate(w.hz, factor), rate, order(rate), b)) {
+    for (const Mode& m : modes(y, rate, order(rate), b)) {
         if (m.damping <= max_damping) found.push_back(m);
     }
     if (found.empty()) {
@@ -180,6 +223,11 @@ Assessment Prony::assess(const Window& w) const {
                          fixed(100.0 * top.damping, 1) + " % damping (alert below " +
                          fixed(100.0 * alert_damping, 0) + " %), amplitude " +
                          fixed(1000.0 * top.amplitude, 1) + " mHz";
+    double k = band_kurtosis(y, top.hz, rate, kurtosis_half_width_hz, kurtosis_on_fraction);
+    if (k < forced_kurtosis) {
+        reason +=
+            ", looks forced (kurtosis " + fixed(k, 2) + " while present, a steady sine gives 1.5)";
+    }
     return Assessment{static_cast<float>(score), std::move(reason), std::move(found)};
 }
 

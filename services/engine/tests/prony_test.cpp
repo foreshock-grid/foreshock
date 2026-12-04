@@ -107,4 +107,27 @@ TEST(Prony, LowerDampingScoresHigher) {
     EXPECT_GT(weak.score, strong.score) << weak.reason << " vs " << strong.reason;
 }
 
+TEST(Prony, KurtosisTellsASineThatSwitchesOnFromARandomSwing) {
+    Lcg rng{5};
+    std::vector<double> sine;
+    for (std::size_t i = 0; i < 1200; ++i) {
+        double t = static_cast<double>(i) / 2.0;
+        double on = i >= 600 ? 1.0 : 0.0;
+        sine.push_back(50.0 + on * 5e-3 * std::sin(2.0 * PI * 0.63 * t) + 1e-3 * rng.gauss());
+    }
+    EXPECT_LT(band_kurtosis(sine, 0.63, 2.0, 0.05, 0.3), 1.7);
+    auto swing = decimate(ringing(0.217, 0.02, 10.0, 7200.0, 9), 5);
+    EXPECT_GT(band_kurtosis(swing, 0.217, 2.0, 0.05, 0.3), 1.9);
+}
+
+TEST(Prony, NamesAForcedOscillationInTheReason) {
+    std::vector<double> sine;
+    for (std::size_t i = 0; i < 6000; ++i) {
+        double t = static_cast<double>(i) / 10.0;
+        sine.push_back(50.0 + 5e-3 * std::sin(2.0 * PI * 0.63 * t));
+    }
+    Assessment a = Prony{}.assess(window(10.0, std::move(sine)));
+    EXPECT_NE(a.reason.find("looks forced"), std::string::npos) << a.reason;
+}
+
 }
