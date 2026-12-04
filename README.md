@@ -54,7 +54,7 @@ One real collapse and two damped oscillations are not a validated detection rate
 Requirements: Docker, and CMake 3.25 or newer, Ninja and GCC 12 or newer with the libraries below (Debian or Ubuntu):
 
 ```bash
-sudo apt install cmake ninja-build g++ libcurl4-openssl-dev libcjson-dev libmosquitto-dev libcli11-dev libpq-dev nlohmann-json3-dev libgtest-dev
+sudo apt install cmake ninja-build g++ libcurl4-openssl-dev libmosquitto-dev libcli11-dev libpq-dev nlohmann-json3-dev libgtest-dev
 ```
 
 Download 28 April 2025 frequency (Germany, Energy-Charts, CC BY 4.0):
