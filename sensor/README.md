@@ -34,7 +34,7 @@ Hardware and firmware of the Foreshock grid sensor. A grid sensor that anyone ca
 
 ## Firmware
 
-C on ESP-IDF: frequency every mains cycle from zero crossings, RMS voltage, MQTT publish on [contract v1](../ARCHITECTURE.md#1-sensor-message-firmware--ingest-v1).
+C++ on ESP-IDF: frequency every mains cycle from zero crossings, RMS voltage, MQTT publish on [contract v1](../ARCHITECTURE.md#1-sensor-message-firmware--ingest-v1).
 
 - **Time:** GPS PPS when a module is fitted and has a fix; otherwise SNTP over Wi-Fi with quality bit `1`. Per-cycle frequency uses the local timer and does not depend on either.
 - **Network and power:** one batch every 5 s (about 250 cycles; the contract allows up to 500), Wi-Fi modem sleep between batches, `hz` with 4 decimals and `vrms` with 1. This keeps radio wake-ups low with no effect on alert time (the engine scores 60 s steps).
