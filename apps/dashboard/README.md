@@ -14,7 +14,7 @@
 
 <sub>The 28 April 2025 reconstruction: Energy-Charts 1 s frequency measured in Freiburg (Fraunhofer ISE, CC BY 4.0) and the `band-power` score of 10-minute windows every 5 minutes. The cursor sits on the one window above the provisional threshold, 10:15–10:25 UTC; the map places the source at the city of Freiburg.</sub>
 
-The dashboard is a single page that reads the [dashboard API](../../docs/CONTRACTS.md#6-dashboard-api-database--dashboard-v1) of [`services/api`](../../services/api/README.md). It charts any source in the database, sensors and public datasets alike, and explains each score in one sentence.
+The dashboard is a single page that reads the [dashboard API](../../ARCHITECTURE.md#6-dashboard-api-database--dashboard-v1) of [`services/api`](../../services/README.md#foreshock-api). It charts any source in the database, sensors and public datasets alike, and explains each score in one sentence.
 
 ## Highlights
 

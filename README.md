@@ -95,16 +95,14 @@ cmake --preset asan && cmake --build build-asan && ctest --preset asan
 
 | Path | Contents |
 |------|----------|
-| `sensor/` | ESP32 sensor: bill of materials, schematic, safety, firmware |
-| `services/ingest/` | MQTT → time-series database |
-| `services/engine/` | Oscillation-mode estimation and risk score |
-| `services/api/` | Read-only HTTP API for the dashboard and the phone status page |
-| `apps/dashboard/` | Frequency and score charts, live and 28 April reconstruction |
-| `infra/` | Local stack (MQTT broker, TimescaleDB) |
-| `tools/` | Dataset download and the virtual sensor |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | How the parts fit, their interfaces and the datasets |
+| [`sensor/`](sensor/README.md) | ESP32 sensor: parts, assembly, safety, firmware |
+| [`services/`](services/README.md) | Ingest (MQTT to database), engine (oscillation modes and risk score), API (dashboard and phone status page) |
+| [`apps/dashboard/`](apps/dashboard/README.md) | Frequency and score charts, live and 28 April reconstruction |
+| [`infra/`](infra/README.md) | Database schema, local stack, demo and site computer install |
+| [`tools/`](tools/README.md) | Virtual sensor and dataset download |
 | `libs/` | C++ code shared by the services and tools |
-| `brand/` | Logo and identity |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [contracts](docs/CONTRACTS.md), [dataset provenance](docs/DATA.md) |
+| `brand/` | Logo files |
 
 Standards for commits, folders, code, languages and READMEs: [CONTRIBUTING.md](CONTRIBUTING.md).
 

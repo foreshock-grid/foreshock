@@ -1,10 +1,19 @@
 <div align="center">
 
-# sensor-sim
+# tools
 
-**A virtual Foreshock sensor: replays a recorded day as simulated per-cycle measurements over MQTT.**
+**Developer tools: a virtual sensor and the dataset download.**
 
 </div>
+
+| Tool | What it does |
+|------|--------------|
+| [`sensor-sim`](#sensor-sim) | replays a recorded day as simulated per-cycle sensor measurements over MQTT |
+| [`fetch-energy-charts`](#fetch-energy-charts) | downloads 1 s grid frequency from Energy-Charts |
+
+## sensor-sim
+
+*A virtual Foreshock sensor: replays a recorded day as simulated per-cycle measurements over MQTT.* Code in [`sensor-sim/`](sensor-sim).
 
 ```console
 $ SPEED=200 infra/simulate.sh
@@ -16,9 +25,9 @@ simulate: 299947 simulated cycles stored for fs-sim-001
 
 <sub>Real run, abridged. Every value it publishes is simulation: the input is Energy-Charts 1 s frequency measured in Freiburg (Fraunhofer ISE, CC BY 4.0) on 28 April 2025, the day of the Iberian blackout at 10:33 UTC.</sub>
 
-The physical sensor is not built in this phase. `sensor-sim` stands in for it: it turns a 1 s frequency series into the measurements a sensor would make at every mains cycle and publishes them on the [sensor contract](../../docs/CONTRACTS.md), so the ingest service, the database, the engine and the dashboard run unchanged on the path a real sensor will use.
+The physical sensor is not built in this phase. `sensor-sim` stands in for it: it turns a 1 s frequency series into the measurements a sensor would make at every mains cycle and publishes them on the [sensor contract](../ARCHITECTURE.md#contracts), so the ingest service, the database, the engine and the dashboard run unchanged on the path a real sensor will use.
 
-## Highlights
+### Highlights
 
 - **Same contract as the hardware.** One `cycles` batch per second on `foreshock/v1/<sensor>/cycles` and a retained `status` with firmware `sim-0.1.0`.
 - **Labelled simulation.** `infra/simulate.sh` registers each virtual sensor with source kind `simulation`; ingest never changes the kind of a registered source.
@@ -26,7 +35,7 @@ The physical sensor is not built in this phase. `sensor-sim` stands in for it: i
 - **Reproducible.** A fixed seed gives the same noise on every run.
 - **What-if scenarios.** `--mode` adds a damped oscillation of chosen frequency, damping, amplitude and time span on top of the recorded data; `--voltage` ramps the RMS voltage to a chosen level.
 
-## Results
+### Results
 
 | Source (all windows 10 min, steps of 1 min, threshold 60) | First `risk` alert (UTC) | Before the collapse | Highest `risk` before 10:00 UTC |
 |---|---|---|---|
@@ -38,7 +47,7 @@ The physical sensor is not built in this phase. `sensor-sim` stands in for it: i
 
 The 0.63 Hz frequency and its timing (11:03–11:08 Portugal time) are reported for the day; its 10 mHz amplitude and 1 % damping are assumptions, so that row is a what-if, not a result. The voltage rise is assumed too: the voltage on the distribution grid that day is not known here. It does not move the first alert, but after the oscillation score falls below 60 at 10:30 UTC it raises `risk` above 60 again from 10:32 UTC and names voltage as the reason. Single site, single event: this shows that the chain works on simulated sensor data, not detection performance, which needs the evaluation set and its false-alarm rate.
 
-## A sensor network: local oscillations
+### A sensor network: local oscillations
 
 Grid frequency is nearly the same across the synchronous area, so a single meter in Freiburg sees the 0.2 Hz inter-area oscillation but not what happens close to a local source. `infra/simulate-network.sh` places four virtual sensors and adds the same local 0.63 Hz oscillation at each, weaker with distance from its source in southern Spain:
 
@@ -57,7 +66,7 @@ What it shows, under its assumptions:
 
 The positions are illustrative and the amplitudes, the 1 % damping and the decay with distance are assumptions; the 0.63 Hz frequency, its timing (11:03–11:08 Portugal time) and its origin in southern Spain are reported for the day. All four sensors share the Freiburg recording as their background, so the inter-area oscillation has the same size everywhere here, which need not hold on the real grid. This is a what-if of the sensor concept; showing it on the real grid needs sensors in the field.
 
-## Usage
+### Usage
 
 The whole demo, with the local stack from `infra/docker-compose.yml`:
 
@@ -100,7 +109,7 @@ build/bin/sensor-sim --csv data/raw/energy-charts/freq_DE-Freiburg_2025-04-28T09
 
 The broker configurations in `infra/` queue up to 64 MB for the ingest client (about 28 000 one-second batches of 2.4 kB), so even `--speed 0` stores every cycle: the 6000-batch replay above stored all 299 947 cycles, against 53 283 with Mosquitto's default limit of 1000 queued messages. The tool reports how many messages the broker acknowledged.
 
-## How it works
+### How it works
 
 1. Reads the series, fills gaps by linear interpolation and checks that it is evenly spaced.
 2. Interpolates frequency between the 1 s points with a cubic curve, so the simulated signal has no corners every second.
@@ -109,7 +118,7 @@ The broker configurations in `infra/` queue up to 64 MB for the ingest client (a
 5. With `--per-second`, replaces the cycles of each second by their mean (`q` bit `8`). With `--summary`, keeps the cycles around each trigger and replaces the others by the mean of their second.
 6. Groups the cycles by `--batch-s` seconds into contract batches and publishes them at QoS 1, paced by `--speed`.
 
-## Development
+### Development
 
 C++20 with libmosquitto and CLI11; JSON numbers are written in the shortest form that reads back to the same value.
 
@@ -120,8 +129,19 @@ cmake --preset asan && cmake --build build-asan && ctest --preset asan -R sensor
 
 | Path | Contents |
 |------|----------|
-| `src/sim.hpp`, `src/sim.cpp` | series, interpolation, cycle generation, injected modes, batches |
-| `src/main.cpp` | command line and MQTT publishing |
-| `tests/sim_test.cpp` | unit tests (GoogleTest) |
+| `sensor-sim/src/sim.hpp`, `sensor-sim/src/sim.cpp` | series, interpolation, cycle generation, injected modes, batches |
+| `sensor-sim/src/main.cpp` | command line and MQTT publishing |
+| `sensor-sim/tests/sim_test.cpp` | unit tests (GoogleTest) |
 | `../../infra/simulate.sh` | demo: stack, registration as simulation, replay, scores |
 | `../../infra/simulate-network.sh` | four virtual sensors around a local oscillation |
+
+## fetch-energy-charts
+
+[`fetch-energy-charts/`](fetch-energy-charts) downloads grid frequency from the Energy-Charts API (Fraunhofer ISE, CC BY 4.0):
+
+```bash
+cmake --preset release && cmake --build build --target fetch-energy-charts
+build/bin/fetch-energy-charts --region DE-Freiburg --start 2025-04-28T10:00Z --end 2025-04-28T10:40Z --out data/raw/energy-charts
+```
+
+Without options it fetches 28 April 2025, 10:00–10:40 UTC (the blackout was at 10:33 UTC, 11:33 in Portugal), region `DE-Freiburg` (the only one the API offers; 1 s data from 1 May 2022, measured at Fraunhofer ISE in Freiburg). It writes the raw JSON response and a CSV (`unix_seconds,hz`, empty value for gaps) and prints the sample count and step. Written in C17 with libcurl and cJSON; tests: `ctest --preset release -R fetch-energy-charts`. Record each download in the [data table](../ARCHITECTURE.md#data).

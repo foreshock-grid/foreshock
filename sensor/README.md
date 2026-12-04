@@ -9,7 +9,7 @@ Hardware and firmware of the Foreshock grid sensor. A grid sensor that anyone ca
 
 - **No soldering:** modules with pre-soldered pin headers, a solderless breadboard and jumper wires; the adapter connects through a barrel-jack to screw-terminal plug.
 - **Safe by design:** the mains side stays inside a certified plug-in adapter.
-- **GPS optional:** time from NTP over Wi-Fi is enough to align 0.2–1 Hz oscillations between sites; a GPS module with PPS is a plug-in upgrade where it has a view of the sky. Without a fix the firmware sets quality bit `1` ([contract](../docs/CONTRACTS.md#cycles)).
+- **GPS optional:** time from NTP over Wi-Fi is enough to align 0.2–1 Hz oscillations between sites; a GPS module with PPS is a plug-in upgrade where it has a view of the sky. Without a fix the firmware sets quality bit `1` ([contract](../ARCHITECTURE.md#cycles)).
 - **Low power:** one USB 5 V supply, well under 1 W for the board (ESP32 with Wi-Fi), so a phone charger is enough.
 
 ## Bill of materials
@@ -34,7 +34,7 @@ Hardware and firmware of the Foreshock grid sensor. A grid sensor that anyone ca
 
 ## Firmware
 
-C on ESP-IDF: frequency every mains cycle from zero crossings, RMS voltage, MQTT publish on [contract v1](../docs/CONTRACTS.md#1-sensor-message-firmware--ingest-v1).
+C on ESP-IDF: frequency every mains cycle from zero crossings, RMS voltage, MQTT publish on [contract v1](../ARCHITECTURE.md#1-sensor-message-firmware--ingest-v1).
 
 - **Time:** GPS PPS when a module is fitted and has a fix; otherwise SNTP over Wi-Fi with quality bit `1`. Per-cycle frequency uses the local timer and does not depend on either.
 - **Network and power:** one batch every 5 s (about 250 cycles; the contract allows up to 500), Wi-Fi modem sleep between batches, `hz` with 4 decimals and `vrms` with 1. This keeps radio wake-ups low with no effect on alert time (the engine scores 60 s steps).

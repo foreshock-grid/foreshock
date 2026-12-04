@@ -40,12 +40,12 @@ CI ([check-commits.sh](.github/scripts/check-commits.sh)) fails any push whose a
 
 ## 3. Folder architecture
 
-The layout in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is fixed. A new top-level folder, or moving an existing one, is a team decision taken before the change.
+The layout in [ARCHITECTURE.md](ARCHITECTURE.md) is fixed. A new top-level folder, or moving an existing one, is a team decision taken before the change.
 
 - Deployable units: `services/<name>/` (backend), `apps/<name>/` (user-facing), `sensor/` (hardware and, in `sensor/firmware/`, its firmware).
 - Developer tools: `tools/<name>/`.
 - Code shared by services and tools: `libs/<name>/`.
-- Each unit has its own build file and tests. Each top-level unit has a `README.md`; small units are documented in their parent's README (`libs/README.md`) or in `docs/` (`tools/fetch-energy-charts` in docs/DATA.md).
+- Each unit has its own build file and tests. Documentation: one `README.md` per top-level folder (`services/README.md` and `tools/README.md` have one section per program), and the interfaces and datasets in `ARCHITECTURE.md`.
 
 ## 4. Code
 
@@ -86,11 +86,11 @@ Order (sections without content are dropped, never left empty):
 8. Development: test, lint and build commands; layout table.
 9. Limitations, acknowledgements, licence.
 
-Rules: at most ~150 lines (depth goes to `docs/`); no `·` separators anywhere (use `/`); no emoji; every number measured or sourced; facts checked against the code before merge; same skeleton across units, wording fitted to each.
+Rules: at most ~150 lines per part (depth goes to `ARCHITECTURE.md`); no `·` separators anywhere (use `/`); no emoji; every number measured or sourced; facts checked against the code before merge; same skeleton across units, wording fitted to each.
 
 ## 7. Project rules
 
 - Every number in documentation or results has a recorded source. Simulated data is always labelled as simulation.
 - Wording: "instability detection", never "blackout prediction".
-- Never commit data files, secrets (`.env`) or build output. Record dataset provenance in [docs/DATA.md](docs/DATA.md).
+- Never commit data files, secrets (`.env`) or build output. Record dataset provenance in [ARCHITECTURE.md](ARCHITECTURE.md#data).
 - Hardware: only the enclosed, CE-marked transformer touches 230 V.
